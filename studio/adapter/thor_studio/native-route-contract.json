@@ -1,0 +1,270 @@
+{
+  "GET /": {
+    "name": "index_page",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "GET /api/status": {
+    "name": "api_status",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/preview-cmd": {
+    "name": "api_preview_cmd",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='PreviewCmdReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "GET /api/task": {
+    "name": "api_task_state",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/task/cancel": {
+    "name": "api_task_cancel",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "GET /api/logs/full": {
+    "name": "api_logs_full",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "GET /api/logs/stream": {
+    "name": "api_logs_stream",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "GET /api/prompts": {
+    "name": "api_list_prompts",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='kind', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value='')])"
+  },
+  "POST /api/prompts/temp": {
+    "name": "api_record_temp_prompt",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='PromptItemReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "DELETE /api/prompts/temp/{prompt_id}": {
+    "name": "api_delete_temp_prompt",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='prompt_id', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/prompts/saved": {
+    "name": "api_save_prompt",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='PromptItemReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "DELETE /api/prompts/saved/{prompt_id}": {
+    "name": "api_delete_saved_prompt",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='prompt_id', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "GET /api/recipes": {
+    "name": "api_list_recipes",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/recipes": {
+    "name": "api_save_recipe",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='SaveRecipeReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "DELETE /api/recipes/{recipe_id}": {
+    "name": "api_delete_recipe",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='recipe_id', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/recipes/parse-comfy": {
+    "name": "api_parse_comfy_recipe",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='ComfyParseReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/pick-folder": {
+    "name": "api_pick_folder",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='request', annotation=Name(id='Request', ctx=Load())), arg(arg='selection', annotation=BinOp(left=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()), op=BitOr(), right=Constant(value=None)))], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=None)])"
+  },
+  "POST /api/setup-comfyui": {
+    "name": "api_setup_comfyui",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='ComfySetupReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/setup-newbie": {
+    "name": "api_setup_newbie",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='NewbieSetupReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/settings": {
+    "name": "api_save_settings",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='SettingsReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "GET /api/update/status": {
+    "name": "api_update_status",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "GET /api/update/check": {
+    "name": "api_update_check",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='force', annotation=Name(id='bool', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=False)])"
+  },
+  "POST /api/update/prepare": {
+    "name": "api_update_prepare",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=BinOp(left=Name(id='UpdatePrepareReq', ctx=Load()), op=BitOr(), right=Constant(value=None)))], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=None)])"
+  },
+  "POST /api/update/rollback": {
+    "name": "api_update_rollback",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='UpdateRollbackReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/update/restart": {
+    "name": "api_update_restart",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/update/skip": {
+    "name": "api_update_skip",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='UpdateSkipReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/update/ack-result": {
+    "name": "api_update_ack_result",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/fix-cublas": {
+    "name": "api_fix_cublas",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/fix-ffmpeg": {
+    "name": "api_fix_ffmpeg",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='force', annotation=Name(id='bool', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[Call(func=Name(id='Query', ctx=Load()), args=[], keywords=[keyword(arg='default', value=Constant(value=False))])])"
+  },
+  "POST /api/fix-all-env": {
+    "name": "api_fix_all_env",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/download-models": {
+    "name": "api_download_models",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='DownloadReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/download-bundle": {
+    "name": "api_download_bundle",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='DownloadBundleReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/quantize": {
+    "name": "api_quantize",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='QuantizeReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/quantize-int4": {
+    "name": "api_quantize",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='QuantizeReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/refmod": {
+    "name": "api_build_refmod",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='RefModBuildReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "DELETE /api/refmods/{refmod_name}": {
+    "name": "api_delete_refmod",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='refmod_name', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/refmods/delete": {
+    "name": "api_delete_refmod_post",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='DeleteRefModReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/upload": {
+    "name": "api_upload_file",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='file', annotation=Name(id='UploadFile', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[Call(func=Name(id='File', ctx=Load()), args=[Constant(value=Ellipsis)], keywords=[])])"
+  },
+  "GET /api/gallery": {
+    "name": "api_gallery",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='kind', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value='')])"
+  },
+  "POST /api/gallery/delete": {
+    "name": "api_gallery_delete",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='DeleteGalleryReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/open-folder": {
+    "name": "api_open_folder",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/llm/test": {
+    "name": "api_llm_test",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='LlmTestReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/llm/models": {
+    "name": "api_llm_models",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='LlmModelsReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/analyze-media": {
+    "name": "api_analyze_media",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='AnalyzeMediaReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/ai-write-prompt": {
+    "name": "api_ai_write_prompt",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='AiWritePromptReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/polish-prompt": {
+    "name": "api_polish_prompt",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='PolishPromptReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/generate/image": {
+    "name": "api_gen_image",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='ImageGenReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/generate/video": {
+    "name": "api_gen_video",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='VideoGenReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/generate/swap": {
+    "name": "api_gen_swap",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='SwapGenReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/generate/upscale": {
+    "name": "api_gen_upscale",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='UpscaleReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/extract-last-frame": {
+    "name": "api_extract_last_frame",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='ExtractLastFrameReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/storyboard/concat": {
+    "name": "api_storyboard_concat",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='StoryboardConcatReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "GET /api/queue": {
+    "name": "api_get_queue",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/queue/pause": {
+    "name": "api_queue_pause",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='QueuePauseReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/queue/{task_id}/reorder": {
+    "name": "api_queue_reorder",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='task_id', annotation=Name(id='str', ctx=Load())), arg(arg='req', annotation=Name(id='QueueReorderReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "DELETE /api/queue/{task_id}": {
+    "name": "api_queue_remove",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='task_id', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/queue/clear": {
+    "name": "api_queue_clear",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "GET /api/history": {
+    "name": "api_get_history",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='kind', annotation=Name(id='str', ctx=Load())), arg(arg='status', annotation=Name(id='str', ctx=Load())), arg(arg='search', annotation=Name(id='str', ctx=Load())), arg(arg='limit', annotation=Name(id='int', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=''), Constant(value=''), Constant(value=''), Constant(value=200)])"
+  },
+  "GET /api/history/{task_id}": {
+    "name": "api_get_history_detail",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='task_id', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/history/{task_id}/rerun": {
+    "name": "api_history_rerun",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='task_id', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "DELETE /api/history/{task_id}": {
+    "name": "api_history_delete_one",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='task_id', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/history/delete-many": {
+    "name": "api_history_delete_many",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='TaskIdsReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/history/clear": {
+    "name": "api_history_clear",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='TaskClearReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "GET /api/mcp/status": {
+    "name": "api_mcp_status",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/mcp/config": {
+    "name": "api_mcp_config",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='McpConfigReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/mcp/rotate-token": {
+    "name": "api_mcp_rotate_token",
+    "signature": "arguments(posonlyargs=[], args=[], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  },
+  "POST /api/mcp/firewall": {
+    "name": "api_mcp_firewall",
+    "signature": "arguments(posonlyargs=[], args=[arg(arg='req', annotation=Name(id='McpFirewallReq', ctx=Load()))], kwonlyargs=[], kw_defaults=[], defaults=[])"
+  }
+}

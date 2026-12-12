@@ -1,0 +1,30 @@
+{
+  "architecture": "external Studio runtime adapter; external Tela build patch; independent Pico and shared foundation",
+  "studio_tested_versions": [
+    "0.4.11",
+    "0.4.12"
+  ],
+  "native_upgrade_verified": true,
+  "official_release_files_verified": 28,
+  "studio_source_patch": false,
+  "tela_engine_unchanged": true,
+  "external_routes_verified": true,
+  "native_backup_created": true,
+  "automatic_failure_rollback_tested": false,
+  "second_physical_board_install_tested": false,
+  "distribution_status": "source distribution candidate; preserve upstream terms",
+  "historical_build_evidence": {
+    "pico_tela_build_inputs": {
+      "pico": "da5311e7012b1f2fd51160b39f10e7238f728bd7",
+      "tela": "f0bdabbe66b508b3c16f17ca92e82a43e0c7db37",
+      "studio": "c0290b8d8155a872e464a57e9b1ba56d2f5652b6"
+    },
+    "prior_performance_comparison": {
+      "old_seconds": 37.46,
+      "rejected_tag_seconds": 48.8,
+      "ratio": 1.3027,
+      "tag_behind_commits": 10,
+      "ssim": 0.992948
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "Comfy-Org/RelayVSR/vae/relayvsr_flash_vae_x2_fp32.safetensors": {
+    "repo": "Comfy-Org/RelayVSR",
+    "filename": "vae/relayvsr_flash_vae_x2_fp32.safetensors",
+    "revision": "202c35eb0a5bb64b7017d5a09ea9acea87b7a081",
+    "sha256": "b5bb0339acb5b52545911ea29a51b4c5b805776a779222b5a14591571f42e21c",
+    "bytes": 127759464,
+    "source": "previously verified official model receipt"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "studio": {
+    "repository": "https://github.com/panxxpan/Tela-H3-Studio",
+    "commit": "c0290b8d8155a872e464a57e9b1ba56d2f5652b6",
+    "source_tree_manifest_sha256": "e0509ea32c0952a062e29f71c41ac6ac7c8c5537d1ad4a041571dac6bbcbb4c2",
+    "patch_sha256": null,
+    "license_sha256": "ca1dcc2764f95cbc9260d8c773bd6a6abb0bea03bed6f7c8af6660eb33188ad9"
+  },
+  "tested_versions": [
+    "0.4.11",
+    "0.4.12"
+  ],
+  "native_update_not_version_locked": true
+}

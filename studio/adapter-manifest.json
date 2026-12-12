@@ -1,0 +1,19 @@
+{
+  "tests/test_closeout.py": "6408cb16609e033d7d03d9dbdd7b24921495f0c100f4119ba0638f9aac91e916",
+  "tests/test_origin_boundary.py": "5cb33d23ad72398023088df29d6b2f297c29f5906c0d75ce20cfd17851db3578",
+  "tests/test_thor_managed_release.py": "8cd835cea55678fcd81e066a56d5840c231fead242fc534d7522928156dcce58",
+  "thor_studio/capabilities.py": "ab32f1d2e2abd22881260baa23b92e17b5b4f72883e15599966c92f6d3d7524d",
+  "thor_studio/external_entry.py": "0e9ad1e47ba3176c899c684afee810c8b8eae92fdad5fdc57bd56d6037c19dab",
+  "thor_studio/__init__.py": "5031178105f5c0270c2c5ad849944c7d0c51341077fd71cc431c38917ba29c03",
+  "thor_studio/runtime_hooks.py": "e162924dc63058881bd3453e21102d4d76f61557b3c6c377dcf3fbd21cf241b3",
+  "thor_studio/native-route-contract.json": "8daf33e4e137028df39bec8f18c06f50ac6b2a405e4e23b853d98b6303aa345b",
+  "thor_studio/route_contract.py": "8bbf70e9d756ee8764c21c2951ea341390f188c1910e00a3eef7b3dec3b2fd0f",
+  "thor_studio/download_policy.py": "c5ccdb68a0e59e8cc605ce0dcb18bce2b3959f236e58d9f326c81bdf23da173f",
+  "thor_studio/features.py": "a37a0402bf5c98911b409a4a3cbdc55c48b9c1a1855ea8f7647ad0d2990b4254",
+  "thor_studio/features.js": "851007d5470e5ffa02ceb65c606ab401301af3fadc3915aa0179c4111c811b4d",
+  "thor_studio/verified_public_models.json": "793dca6229910ec73a02278de37c084c5812ee0f27a6fa0cee2bc78ce7561d5e",
+  "thor_studio/supervisor.py": "733e06dfa598da3f3ddc2b5b6cf70dddeda4a8914e35f886ea85041f58fa2a6d",
+  "thor_studio/extension.js": "1f3aa2ccb100d2622bb11cb40ea86897de69997deffa11305d9c0e508ab646d1",
+  "thor_studio/update_entry.py": "5329fb82c9038772811c39c0815eb422dc0494cd27aa4012e385a6141251aa08",
+  "thor_studio/managed.py": "ef075fdde61f3504a4d70189b8bae2379415103281f15bbe9c94da5d6b9fdf28"
+}
