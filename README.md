@@ -19,8 +19,6 @@ Layer 3 — user interface. Reuses panxxpan/Tela-H3-Studio's native director UI,
 
 **[完整复现教程 / Complete setup guide](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md)** — 从克隆、环境预检、编译到网页启动。 Clone, preflight, build, launch and verify. 当前仅授权用户可访问；需另行准备兼容 Linux、官方运行库和模型资产，不是一键整机安装包。 Authorized access only; compatible Linux, vendor runtime and model assets are separate prerequisites.
 
-**与 [RTX 3080M Unlock](https://github.com/tobecsw/rtx3080m-unlock) 的区别 / Distinction:** 3080M Unlock 是独立 Ampere 笔记本 GPU 的 UEFI SS0 吞吐解锁实验（GPL-2.0-only），与 Thor Linux 软件栈无依赖关系，不能混用。 The 3080M project is an independent Ampere laptop GPU pre-Windows UEFI SS0 throughput experiment (GPL-2.0-only), not a Thor component or prerequisite.
-
 ## 中文
 
 面向 [Tela-H3-Studio 原版](https://github.com/panxxpan/Tela-H3-Studio) 的外置应用适配。复用官方导演台、工作流与更新机制，通过 Thor-Tela 独立引擎入口与 Foundation 资源接口运行；不重复开发原生功能，不直接管理 CUDA 算子。
