@@ -1,5 +1,5 @@
 """Thor SM110a capability dispatch; do not equate SM110 with SM120.
-Shared CUDA runtime follows the tested Pico release; kernels have separate gates.
+Shared CUDA runtime is independently maintained; kernels have separate capability gates.
 Only enable capabilities validated in the actual Tela engine.
 """
 import os

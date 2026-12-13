@@ -141,26 +141,6 @@ def route_allowed(method,path):
         return bool(re.fullmatch(r"/api/(prompts/(temp|saved)/[^/]+|recipes/[^/]+|queue/[^/]+|history/[^/]+)",path))
     return False
 
-def release_pin(root_dir,component):
-    pins=Path(root_dir)/"release-pins.json"
-    if pins.is_symlink() or not pins.is_file():
-        raise RuntimeError("Installed source identity unavailable")
-    if os.name=="posix" and (pins.stat().st_uid!=0 or pins.stat().st_mode&0o022):
-        raise RuntimeError("Untrusted installed source identity")
-    value=json.loads(pins.read_bytes()).get(component)
-    if not isinstance(value,str) or not re.fullmatch(r"[0-9a-f]{40}",value):
-        raise RuntimeError("Invalid installed source identity")
-    return value
-
-def verify_forward_release(current,candidate,compare):
-    if not all(isinstance(x,str) and re.fullmatch(r"[0-9a-f]{40}",x) for x in (current,candidate)):
-        raise RuntimeError("Invalid source identity")
-    if candidate==current:
-        raise RuntimeError("Official source is already installed")
-    if compare.get("status")!="ahead" or compare.get("behind_by")!=0 or compare.get("ahead_by",0)<=0 or (compare.get("merge_base_commit") or {}).get("sha")!=current:
-        raise RuntimeError("Release is older, divergent, or forward ancestry is unproven")
-    return True
-
 def foundation():
     r=Path(os.environ["THOR_STUDIO_FOUNDATION"])
     m=json.loads((r/"foundation-manifest.json").read_text())
@@ -346,17 +326,6 @@ def protect(app):
                 return JSONResponse({"detail":"Origin mismatch"},403)
         if not route_allowed(request.method,path):
             return JSONResponse({"detail":"Managed Thor deployment: use the guarded maintenance entry, or enable a validated capability."},409)
-        if path=="/api/update/prepare" and request.method=="POST" and os.environ.get("THOR_STUDIO_UPDATE_STAGE"):
-            try:
-                body=await request.json()
-                if body.get("component","studio")=="studio":
-                    from studio import app as upstream
-                    from thor_studio.update_entry import prepare
-                    if upstream.TASKS.running or upstream.QUEUE_CTRL.is_any_busy() or upstream.QUEUE_CTRL.snapshot().get("pending_count",0):
-                        return JSONResponse({"detail":"Wait until tasks and queue are idle"},409)
-                    upstream.TASKS.start_task("update","Prepare official Studio candidate",prepare,upstream)
-                    return JSONResponse({"ok":True,"candidate_only":True})
-            except (ValueError,TypeError):return JSONResponse({"detail":"Invalid update request"},400)
         if path=="/api/refmod" and request.method=="POST":
             try:
                 body=await request.json()
@@ -376,25 +345,3 @@ def protect(app):
         # Endpoint-level validation is also used by direct function calls.
         return await call_next(request)
 
-async def serve():
-    import uvicorn
-    features.activate_output()
-    from studio import app as upstream
-    app=upstream.app
-    features.register(app,upstream,sys.modules[__name__])
-    protect(app)
-    socks=[]
-    try:
-        for host in os.environ.get("THOR_STUDIO_BIND","127.0.0.1").split(","):
-            s=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
-            s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
-            s.bind((host.strip(),int(os.environ.get("THOR_STUDIO_PORT","8902"))))
-            s.listen(128);s.setblocking(False);socks.append(s)
-        await uvicorn.Server(uvicorn.Config(app,proxy_headers=False,workers=1)).serve(sockets=socks)
-    finally:
-        for s in socks:s.close()
-
-if __name__=="__main__":
-    if len(sys.argv)==5 and sys.argv[1]=="download-ms":install_ms(*sys.argv[2:])
-    elif len(sys.argv)==5 and sys.argv[1]=="download":install(*sys.argv[2:])
-    else:asyncio.run(serve())

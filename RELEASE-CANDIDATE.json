@@ -12,7 +12,7 @@
   "native_backup_created": true,
   "automatic_failure_rollback_tested": false,
   "second_physical_board_install_tested": false,
-  "distribution_status": "source distribution candidate; preserve upstream terms",
+  "distribution_status": "private development candidate; retain upstream terms; fresh full compile pending",
   "historical_build_evidence": {
     "pico_tela_build_inputs": {
       "pico": "da5311e7012b1f2fd51160b39f10e7238f728bd7",
@@ -26,5 +26,42 @@
       "tag_behind_commits": 10,
       "ssim": 0.992948
     }
+  },
+  "split_validation": {
+    "scope": "isolated board, reused exact production Tela binary; fresh split rebuild pending",
+    "tests": 7,
+    "renders": {
+      "baseline": {
+        "seconds": 48.27,
+        "sha256": "e370c714c734a542cefde380d5d42451a4a2dedb66a74638307bde906861675a",
+        "width": 768,
+        "height": 448,
+        "frames": 56,
+        "audio": true,
+        "min_host_available_kib": 5712404
+      },
+      "split": {
+        "seconds": 46.08,
+        "sha256": "e370c714c734a542cefde380d5d42451a4a2dedb66a74638307bde906861675a",
+        "width": 768,
+        "height": 448,
+        "frames": 56,
+        "audio": true,
+        "min_host_available_kib": 5527572
+      }
+    },
+    "comparison": {
+      "same_sha256": true,
+      "seconds_change_percent": -4.54
+    },
+    "native_upgrade": true,
+    "explicit_native_rollback": true,
+    "automatic_failed_health_rollback": true,
+    "rollback_original_file_count": 30,
+    "exact_file_restore": true,
+    "bridge_preserved": true,
+    "production_unchanged": true,
+    "full_board_restore_tested": false,
+    "power_measured": false
   }
 }
