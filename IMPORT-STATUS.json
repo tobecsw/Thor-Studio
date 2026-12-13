@@ -12,5 +12,8 @@
   "explicit_rollback": true,
   "automatic_failed_health_rollback": true,
   "exact_restored_program_files": 30,
-  "external_bridge_preserved": true
+  "external_bridge_preserved": true,
+  "release": "v0.1.0",
+  "distribution": "private NAS source release",
+  "clean_clone_tests_total": 24
 }

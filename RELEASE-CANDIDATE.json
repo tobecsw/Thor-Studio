@@ -10,9 +10,9 @@
   "tela_engine_unchanged": true,
   "external_routes_verified": true,
   "native_backup_created": true,
-  "automatic_failure_rollback_tested": false,
+  "automatic_failure_rollback_tested": true,
   "second_physical_board_install_tested": false,
-  "distribution_status": "private development candidate; retain upstream terms; fresh full compile pending",
+  "distribution_status": "v0.1.0 private NAS source release",
   "historical_build_evidence": {
     "pico_tela_build_inputs": {
       "pico": "da5311e7012b1f2fd51160b39f10e7238f728bd7",
@@ -28,7 +28,7 @@
     }
   },
   "split_validation": {
-    "scope": "isolated board, reused exact production Tela binary; fresh split rebuild pending",
+    "scope": "historical same-binary comparison; fresh full split compile and candidate render subsequently passed",
     "tests": 7,
     "renders": {
       "baseline": {
@@ -63,5 +63,12 @@
     "production_unchanged": true,
     "full_board_restore_tested": false,
     "power_measured": false
+  },
+  "fresh_tela_candidate_validation": {
+    "full_compile": true,
+    "baseline_seconds": 46.11,
+    "candidate_seconds": 46.08,
+    "same_sha256": true,
+    "peak_mib_both": 23302
   }
 }
