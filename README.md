@@ -5,6 +5,22 @@
 
 [中文](#中文) | [English](#english) | [v0.1.0 Release / 发布说明](RELEASE.md)
 
+## 先看这里 / Start here
+
+第三层：用户使用界面。复用 panxxpan/Tela-H3-Studio 的原生导演台、工作流及更新机制，通过外置桥接调用 Thor-Tela，不重新开发推理引擎。
+
+Layer 3 — user interface. Reuses panxxpan/Tela-H3-Studio's native director UI, workflows and updater, connecting to Thor-Tela via an external bridge rather than building another inference engine.
+
+**当前效果 / Verified results:** 7/7 测试；实机隔离生成通过；0.4.11→0.4.12 原生更新、主动回退及故障自动回退通过，30个原始程序文件精确恢复。不是所有工作流均已验证。
+
+7/7 tests; isolated rendering passed; native update 0.4.11→0.4.12, explicit and automatic failure rollback passed with 30 original program files restored exactly. Not all workflows were tested.
+
+**完整搭配 / Full stack:** [Thor-Foundation](https://github.com/tobecsw/Thor-Foundation) → [Thor-Tela](https://github.com/tobecsw/Thor-Tela) → [Thor-Studio](https://github.com/tobecsw/Thor-Studio)。底座 → 引擎 → 网页应用；foundation → inference → web UI. Foundation 可独立使用，Tela 不依赖 Studio；要完整网页生成，三个仓库都需要。 Foundation works independently; Tela needs no Studio; the complete web stack uses all three.
+
+**[完整复现教程 / Complete setup guide](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md)** — 从克隆、环境预检、编译到网页启动。 Clone, preflight, build, launch and verify. 当前仅授权用户可访问；需另行准备兼容 Linux、官方运行库和模型资产，不是一键整机安装包。 Authorized access only; compatible Linux, vendor runtime and model assets are separate prerequisites.
+
+**与 [RTX 3080M Unlock](https://github.com/tobecsw/rtx3080m-unlock) 的区别 / Distinction:** 3080M Unlock 是独立 Ampere 笔记本 GPU 的 UEFI SS0 吞吐解锁实验（GPL-2.0-only），与 Thor Linux 软件栈无依赖关系，不能混用。 The 3080M project is an independent Ampere laptop GPU pre-Windows UEFI SS0 throughput experiment (GPL-2.0-only), not a Thor component or prerequisite.
+
 ## 中文
 
 面向 [Tela-H3-Studio 原版](https://github.com/panxxpan/Tela-H3-Studio) 的外置应用适配。复用官方导演台、工作流与更新机制，通过 Thor-Tela 独立引擎入口与 Foundation 资源接口运行；不重复开发原生功能，不直接管理 CUDA 算子。
