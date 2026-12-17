@@ -74,3 +74,24 @@ if(typeof renderModelManager==='function'){
  };
 }
 })();
+
+;(()=>{
+'use strict';
+function mountThorProjectIdentity(){
+  const top=document.querySelector('header.topbar');
+  if(!top||document.getElementById('thorProjectIdentity'))return;
+  const panel=document.createElement('aside');
+  panel.id='thorProjectIdentity';
+  panel.setAttribute('aria-label','Thor-H3 project identity');
+  panel.setAttribute('data-i18n-skip','');
+  panel.style.cssText='display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:8px 12px;background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);font-size:12px;line-height:1.4;box-sizing:border-box;';
+  const brand=document.createElement('strong');brand.textContent='Thor-H3 · NVIDIA Thor 专版';brand.style.fontSize='15px';
+  const maintainer=document.createElement('span');maintainer.textContent='tobecsw · 专版适配与优化';
+  const project=document.createElement('a');project.href='https://github.com/tobecsw/Thor-H3';project.textContent='GitHub';project.target='_blank';project.rel='noopener noreferrer';project.style.color='var(--blue)';
+  const attribution=document.createElement('span');attribution.textContent='基于 Tela 与 Tela Studio 的独立适配 · 保留上游署名、免费声明及许可';attribution.style.color='var(--ink-3)';
+  panel.append(brand,maintainer,project,attribution);
+  top.before(panel);
+  if(!document.title.startsWith('Thor-H3 · '))document.title='Thor-H3 · '+document.title;
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountThorProjectIdentity,{once:true});else mountThorProjectIdentity();
+})();

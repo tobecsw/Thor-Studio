@@ -48,6 +48,16 @@ class SupervisorTests(unittest.TestCase):
    self.assertFalse((root/'studio/new.py').exists())
    self.assertTrue(json.loads(u.last.read_bytes())['rolled_back'])
    self.assertEqual(u.calls,['apply','apply'])
+ def test_satisfied_dependency_change_can_apply(self):
+  with tempfile.TemporaryDirectory() as td:
+   from unittest.mock import patch
+   root=Path(td);u=FakeUpdater(root,requirements=True)
+   (root/'requirements.txt').write_text('requests>=2\n')
+   (u.staging/'requirements.txt').write_text('requests>=2\npillow>=10\n')
+   u.is_allowed_update_relpath=lambda p:p.startswith('studio/') or p=='requirements.txt'
+   with patch('thor_studio.dependency_gate.metadata.version',return_value='13.0'):
+    supervisor.apply_and_restart(root,u,lambda:object(),lambda c,v:v=='new',lambda c:self.fail())
+   self.assertEqual(u.calls,['apply'])
  def test_requirements_change_preserves_current(self):
   with tempfile.TemporaryDirectory() as td:
    root=Path(td);u=FakeUpdater(root,requirements=True)

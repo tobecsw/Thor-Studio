@@ -13,7 +13,11 @@ def health(child,expected=None):
         if child.poll() is not None:return False
         try:
             with opener.open("http://127.0.0.1:"+port+"/api/status",timeout=5) as f:d=json.load(f)
-            if d.get("models",{}).get("core_ready") and (expected is None or str(d.get("version"))==str(expected)):return True
+            if not (d.get("models",{}).get("core_ready") and (expected is None or str(d.get("version"))==str(expected))):continue
+            if (Path.cwd()/"studio/core/integrity_guard.py").is_file():
+                with opener.open("http://127.0.0.1:"+port+"/api/integrity/status",timeout=5) as f:
+                    if not json.load(f).get("ok"):return False
+            return True
         except Exception:pass
         time.sleep(1)
     return False
@@ -41,9 +45,12 @@ def apply_and_restart(root,updater,start_child=start,check_health=health,stop_ch
     if staged!=paths["staging_dir"].resolve() or not backup.is_relative_to(paths["backups_dir"].resolve()) or not backup.is_file():
         raise RuntimeError("Invalid official update staging or backup")
     updater.validate_update_archive(backup,require_core_files=True)
-    if pending.get("requirements_changed"):
+    try:
+        from thor_studio.dependency_gate import check_staged
+        check_staged(root,staged,bool(pending.get("requirements_changed")))
+    except (ValueError,RuntimeError,OSError) as e:
         paths["pending_file"].unlink()
-        write_result(updater,root,{"ok":False,"from_version":old,"to_version":new,"error":"Shared dependencies changed; validate the dependency update separately.","rolled_back":False,"seen":False})
+        write_result(updater,root,{"ok":False,"from_version":old,"to_version":new,"error":str(e),"rolled_back":False,"seen":False})
         child=start_child()
         if not check_health(child,old):stop_child(child);raise RuntimeError("Current Studio failed health check")
         return child

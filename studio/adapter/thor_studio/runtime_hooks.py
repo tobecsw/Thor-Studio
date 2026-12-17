@@ -100,7 +100,8 @@ def install_app(a):
             conflicts=[x for x in conflicts if x["id"]!="text_nvfp4_requires_blackwell"]
         return conflicts,knots
     wrap(a,"_validate_l0_l2_l3_common",validate)
-    def download(fn,model_ids,models_dir,gpu_cc=0):
+    def download(fn,model_ids,models_dir,gpu_cc=0,download_source="auto"):
+        if download_source not in ("",None,"auto"):raise RuntimeError("Explicit download source needs separate managed-route validation")
         from studio import model_registry as reg
         def valid(p,category,gpu_cc=0,item=None):
             if not p.is_file() or p.stat().st_size<5*1024*1024:return False
@@ -139,6 +140,14 @@ def install_app(a):
     wrap(a,"_build_mcp_status",mcp)
 
 
+def check_native_integrity(a):
+    verify=getattr(a,"verify_studio_integrity",None)
+    if verify is not None:
+        for line in a.format_anti_resale_banner_lines():print(line,flush=True)
+        report=verify(trigger="startup")
+        if not report.get("ok"):raise RuntimeError("Official Studio integrity verification failed")
+    return True
+
 def before_import():
     from studio import task_queue as q
     original=q.TaskHistoryStore.__init__
@@ -159,11 +168,19 @@ def install_routes(a):
     from fastapi.routing import request_response
     import json
     def replace(path,method,fn):
-        r=next(x for x in a.app.routes if isinstance(x,APIRoute) and x.path==path and method in x.methods)
-        # Use public FastAPI route constructor instead of private dependency internals.
-        idx=a.app.routes.index(r)
-        a.app.router.add_api_route(path,fn,methods=[method],name=r.name,include_in_schema=r.include_in_schema)
-        a.app.routes[idx]=a.app.routes.pop()
+        # Native FastAPI releases may copy included routes or retain their APIRouter.
+        owners=[a.app.router]
+        matches=[(o,r) for o in owners for r in o.routes if isinstance(r,APIRoute) and r.path==path and method in r.methods]
+        if not matches:
+            owners=[getattr(a,k,None) for k in ("workspace_router","generation_router","system_ops_router")]
+            matches=[(o,r) for o in owners if o is not None for r in o.routes if isinstance(r,APIRoute) and r.path==path and method in r.methods]
+        if len(matches)!=1:raise RuntimeError("Unknown native route contract: "+method+" "+path)
+        owner,r=matches[0]
+        if set(r.methods)!={method}:raise RuntimeError("Unexpected native route methods: "+path)
+        idx=owner.routes.index(r)
+        owner.add_api_route(path,fn,methods=[method],name=r.name,include_in_schema=r.include_in_schema,dependencies=r.dependencies,tags=r.tags,status_code=r.status_code)
+        owner.routes[idx]=owner.routes.pop()
+        a.app.openapi_schema=None
     def idle():
         if a.TASKS.running or a.QUEUE_CTRL.is_any_busy() or a.QUEUE_CTRL.snapshot().get("pending_count",0):raise HTTPException(409,"Wait until tasks and queue are idle")
     def boundary(fn):
@@ -229,9 +246,11 @@ def install_routes(a):
         paths=a.get_update_paths(a.ROOT_DIR)
         pending=json.loads(paths["pending_file"].read_bytes())
         try:
-            if pending.get("requirements_changed"):raise RuntimeError("Shared dependencies changed; update blocked")
             staged=Path(pending["staging_dir"]).resolve()
             if staged!=paths["staging_dir"].resolve():raise RuntimeError("Unexpected native staging path")
+            from thor_studio.dependency_gate import check_staged
+            checked=check_staged(a.ROOT_DIR,staged,bool(pending.get("requirements_changed")))
+            if checked:a.TASKS.log("Verified installed shared dependencies: "+json.dumps(checked))
             with tempfile.TemporaryDirectory(prefix="thor-native-check-") as td:
                 d=Path(td);root=d/"source";root.mkdir()
                 for name in ("studio","docs"):
@@ -243,7 +262,7 @@ def install_routes(a):
                 for q in (root/"studio").rglob("*.py"):compile(q.read_bytes(),str(q),"exec")
                 (d/"state").mkdir()
                 env=os.environ.copy();env.update(THOR_STUDIO_STATE=str(d/"state"),PYTHONPATH=str(root)+os.pathsep+os.environ["PYTHONPATH"])
-                code="from thor_studio import runtime_hooks as h; h.before_import(); from studio import app as a; h.install_app(a); h.install_routes(a); print(a.STUDIO_VERSION)"
+                code="from thor_studio import runtime_hooks as h; h.before_import(); from studio import app as a; h.install_app(a); h.install_routes(a); h.check_native_integrity(a); print(a.STUDIO_VERSION)"
                 r=subprocess.run([sys.executable,"-B","-c",code],cwd=root,env=env,capture_output=True,text=True,timeout=45)
                 if r.returncode:raise RuntimeError("External interface compatibility failed: "+r.stderr[-1400:])
                 if r.stdout.strip().splitlines()[-1]!=str(pending["to_version"]):raise RuntimeError("Candidate version mismatch")
@@ -270,6 +289,9 @@ def install_routes(a):
         from fastapi.responses import FileResponse
         return FileResponse(Path(__file__).with_name("extension.js"),media_type="application/javascript")
     m.READ.add("/api/thor/extension.js")
+    if hasattr(a,"api_integrity_status") and hasattr(a,"api_integrity_verify"):
+        m.READ.add("/api/integrity/status")
+        m.POST.add("/api/integrity/verify")
     # Additional native endpoints are enabled only after auditing their paths.
     if hasattr(a,"api_hw"):m.READ.add("/api/hw")
     if hasattr(a,"api_video_detect_cuts"):m.POST.add("/api/video/detect-cuts")
