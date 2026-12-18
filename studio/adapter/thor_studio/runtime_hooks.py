@@ -303,3 +303,6 @@ def install_routes(a):
             return a.api_scan_model_directory(req)
         replace("/api/scan-model-directory","POST",scan)
         m.POST.add("/api/scan-model-directory")
+    # Thor engine channel v1
+    from thor_studio import engine_channel
+    engine_channel.install(a,m)

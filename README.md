@@ -1,5 +1,7 @@
 # Thor-Studio
 
+Studio 0.5.3 实测支持 [Thor-Tela v0.5.24](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.5.24)。在「Tela 本体升级」检查签名版本，空闲时手动升级或回退。Studio 自身沿用上游更新。
+
 **极简维护 · 能力解锁 · 性能调优**
 **Minimal Maintenance · Capability Unlocking · Performance Tuning**
 
