@@ -245,3 +245,165 @@ for(const b of dlg.querySelectorAll('[data-op]'))b.onclick=()=>{
 engine.onclick=()=>{if(!dlg.open)dlg.showModal();request()};
 request();
 })();
+/* THOR local lightweight stage preview. Official Studio files unchanged.
+   Existing source URLs/downloads remain original; only display requests differ. */
+(() => {
+  'use strict';
+  const KEY = 'tela.thor.lightStagePreview';
+  const get = id => document.getElementById(id);
+  const states = new Map();
+  const imageIds = ['imgMainOut','imgUpOut','imgUpSideOrig','imgUpSideOut','imgUpCurtOrig','imgUpCurtOut','imgUpXrayOrig','imgUpXrayOut'];
+  const videoIds = ['vidMainOut','vidUpOut','vidSwapOrig','vidSwapOut','vidCurtOrig','vidCurtOut','vidXrayOrig','vidXrayOut',
+    'vidUpSideOrig','vidUpSideOut','vidUpCurtOrig','vidUpCurtOut','vidUpXrayOrig','vidUpXrayOut'];
+  let enabled = true;
+  try { enabled = localStorage.getItem(KEY) !== '0'; } catch {}
+  const placeholder = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240"><rect width="360" height="240" fill="#263240"/><text x="180" y="116" fill="#ddd" font-size="16" text-anchor="middle">Preview unavailable</text><text x="180" y="139" fill="#aaa" font-size="12" text-anchor="middle">Open original explicitly</text></svg>');
+  const style = document.createElement('style');
+  style.textContent = '.thor-stage-light-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 0;color:var(--muted,#8b96a5);font-size:12px}.thor-stage-light-action{margin:4px 2px;font-size:12px;z-index:4;position:relative}.thor-stage-light-poster{background:#202a36;min-height:48px}.thor-stage-light-action[hidden]{display:none!important}';
+  document.head.append(style);
+  function validUrl(v) {
+    if (typeof v !== 'string' || !v.trim()) return null;
+    try {
+      const u = new URL(v, location.href);
+      if (u.origin !== location.origin || !/^\/outputs\/(?:images|videos|swaps|upscales|uploads)\//i.test(u.pathname)) return null;
+      if (u.username || u.password || u.hash) return null;
+      return u;
+    } catch { return null; }
+  }
+  function thumbnail(u) {
+    // Native gallery/cache also uses width 360; do not create another resolution/cache or retry original on failure.
+    const q = new URL('/api/thumb',location.origin);
+    q.searchParams.set('src',u.pathname); q.searchParams.set('w','360');
+    return q.pathname + q.search;
+  }
+  function largeImage(el) {
+    const meta = get(el.id === 'imgMainOut' ? 'stImgMeta' : 'stUpMeta')?.textContent || '';
+    const dims = /([0-9]{3,5})\s*[x×X]\s*([0-9]{3,5})/.exec(meta);
+    if (!dims) return true; // unknown result dimensions: do not implicitly fetch full output.
+    const w=Number(dims[1]),h=Number(dims[2]);
+    return w*h >= 8000000 || Math.max(w,h) >= 3200;
+  }
+  function descriptor(proto) {
+    for (let p=proto; p; p=Object.getPrototypeOf(p)) {
+      const d=Object.getOwnPropertyDescriptor(p,'src');
+      if (d?.get && d?.set) return d;
+    }
+    return null;
+  }
+  function setNative(s,v) { s.desc.set.call(s.el,v); }
+  function clear(s) {
+    s.original=null; s.loaded=false; s.failed=false; s.button.hidden=true;
+    s.el.classList.remove('thor-stage-light-poster');
+    if(s.video) { s.el.removeAttribute('poster'); try{s.el.pause();}catch{} }
+    s.el.removeAttribute('src');
+  }
+  function showOriginal(s,play=false) {
+    if(!s.original) return;
+    if(!s.video) {
+      if(s.el.id!=='imgMainOut' && typeof window.previewBySrc==='function') window.previewBySrc(s.original.href,'完整原图');
+      else window.open(s.original.href,'_blank','noopener');
+      return;
+    }
+    // An explicit compare/play click may load its paired video; never load either on completion.
+    const pair=/Orig$/.test(s.el.id)?s.el.id.replace(/Orig$/,'Out'):s.el.id.replace(/Out$/,'Orig');
+    const peer=states.get(pair);
+    const group=peer && peer!==s && peer.original && peer.video ? [s,peer] : [s];
+    for(const x of group) {
+      if(x.loaded) continue;
+      x.loaded=true; x.button.hidden=true;
+      x.el.preload='metadata'; x.el.autoplay=false;
+      setNative(x,x.original.href);
+    }
+    if(play) {
+      const playing=(/Orig$/.test(s.el.id)&&peer?.loaded)?peer:s;
+      try { const task=playing.el.play(); task?.catch?.(()=>{}); } catch {}
+    }
+  }
+  function assign(s,value) {
+    if(value == null || String(value).trim()==='') { clear(s); return; }
+    const u=validUrl(String(value));
+    if(!u || !enabled || (!s.video && !largeImage(s.el))) {
+      s.original=null; s.loaded=false; s.failed=false; s.button.hidden=true;
+      s.el.classList.remove('thor-stage-light-poster');
+      if(s.video) s.el.removeAttribute('poster');
+      setNative(s,value); return;
+    }
+    // Same gallery refresh or re-render must not restart a user-initiated playback or fetch thumb again.
+    if(s.original?.href===u.href) return;
+    clear(s);
+    s.original=u; s.button.hidden=false;
+    s.el.title=s.video?'轻量封面 · 点击按钮加载并播放原视频':'轻量360缩略图 · 点击查看完整原图';
+    const thumb=thumbnail(u);
+    if(s.video) {
+      s.el.controls=true; s.el.autoplay=false; s.el.preload='none';
+      s.el.classList.add('thor-stage-light-poster');
+      s.el.poster=thumb; // one native cached thumbnail or one bounded frame extraction
+      try{s.el.load();}catch{}
+    } else setNative(s,thumb);
+  }
+  function bind(id,video) {
+    const el=get(id);
+    if(!el || states.has(id)) return;
+    const desc=descriptor(video?HTMLMediaElement.prototype:HTMLImageElement.prototype);
+    if(!desc)return;
+    const button=document.createElement('button');
+    button.type='button'; button.className='btn btn-sm thor-stage-light-action';button.hidden=true;
+    button.textContent=video?'▶ 加载并播放原视频':'查看完整原图';
+    const s={el,desc,video,button,original:null,loaded:false,failed:false};
+    states.set(id,s);
+    // Instance only: original scripts keep source identity for compare/download, while the actual DOM attribute uses thumb or no video src.
+    Object.defineProperty(el,'src',{configurable:true,enumerable:desc.enumerable,get(){return s.original?.href || desc.get.call(el);},set(v){assign(s,v);}});
+    el.insertAdjacentElement('afterend',button);
+    button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showOriginal(s,true);});
+    if(!video) {
+      el.addEventListener('error',e=>{
+        if(!enabled||!s.original||s.loaded||s.failed)return;
+        s.failed=true; e.stopImmediatePropagation(); setNative(s,placeholder);
+        s.button.hidden=false;
+      },true);
+    }
+    // Native media release uses removeAttribute, then src=''. Clear the remembered source exactly on explicit cleanup.
+    const remove=el.removeAttribute;
+    Object.defineProperty(el,'removeAttribute',{configurable:true,value:function(name){
+      const r=remove.call(this,name);
+      if(String(name).toLowerCase()==='src') {
+        // Explicit native removal followed by a src reset; preserve state only while we deliberately assign it.
+        if(s.original){s.original=null;s.loaded=false;s.failed=false;s.button.hidden=true;remove.call(this,'poster');}
+      }
+      return r;
+    }});
+  }
+  // Capture native thumbnail fallback before the inline handler can fetch the full 48MP result.
+  document.addEventListener('error',ev=>{
+    if(!enabled)return;
+    const img=ev.target;
+    if(!(img instanceof HTMLImageElement) || states.has(img.id) || !img.dataset?.fallbackSrc) return;
+    const src=img.getAttribute('src')||'';
+    if(!src.includes('/api/thumb?') || !validUrl(img.dataset.fallbackSrc) || img.dataset.thorLightFailed==='1') return;
+    ev.stopImmediatePropagation();img.dataset.thorLightFailed='1';
+    img.src=placeholder; img.title='缩略图暂不可用；请点击成品查看完整原图';
+  },true);
+  for(const id of imageIds)bind(id,false);
+  for(const id of videoIds)bind(id,true);
+  const wrap=get('stagePreviewWrap');
+  if(wrap) {
+    const bar=document.createElement('div');bar.className='thor-stage-light-toolbar';
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='btn btn-sm';
+    const explain=document.createElement('span');
+    function label(){toggle.textContent=enabled?'轻预览：开（点击关闭）':'轻预览：关（点击恢复）';explain.textContent=enabled?'高分图用缓存缩略图；视频只封面，点击播放原视频，下载/输出原文件不变。':'原版自动展示已恢复。';}
+    toggle.addEventListener('click',()=>{
+      enabled=!enabled;try{localStorage.setItem(KEY,enabled?'1':'0');}catch{}
+      for(const s of states.values()){
+        if(!enabled && s.original){
+          const raw=s.original.href;s.original=null;s.button.hidden=true;s.el.classList.remove('thor-stage-light-poster');
+          if(s.video){s.el.removeAttribute('poster');s.el.preload='none';}setNative(s,raw);
+        } else if(enabled && !s.original){
+          const raw=s.el.getAttribute('src') || '';
+          if(validUrl(raw))assign(s,raw);
+        }
+      }
+      label();
+    });
+    label();bar.append(toggle,explain);wrap.prepend(bar);
+  }
+})();

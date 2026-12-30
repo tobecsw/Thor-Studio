@@ -9,8 +9,8 @@ MCowBQYDK2VwAyEA5ANoTyiDA9AtgS5+ANpNXzfegZsgnjEUdd+BXPuPcKY=
 """
 API = "/api/thor/engine"
 QUALIFIED_RELEASES = {
-    '0.6.1': {'tag':'v0.6.1-r3','engine':'4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d','launchers':('582d191bb9728d51bdfa8f6d73899decb2faa5eedbcaac96a32cc08c8ec4251b','ac0af59df768b750c3842650d823ebcba0d693ac7d3c922e40d3b57d8339e65f','4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a')},
-    '0.6.2': {'tag':'v0.6.2-r4','engine':'de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f','launchers':('4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a')},
+    '0.6.1': {'tag':'v0.6.1-r3','engine':'4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d','launchers':('582d191bb9728d51bdfa8f6d73899decb2faa5eedbcaac96a32cc08c8ec4251b','ac0af59df768b750c3842650d823ebcba0d693ac7d3c922e40d3b57d8339e65f','4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a','1632cd6232031242ea5fc07ef87cee433f19319fb9e2cd858b05011fd4a3c5aa')},
+    '0.6.2': {'tag':'v0.6.2-r4','engine':'de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f','launchers':('4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a','1632cd6232031242ea5fc07ef87cee433f19319fb9e2cd858b05011fd4a3c5aa')},
 }
 def require(test, message):
     if not test:

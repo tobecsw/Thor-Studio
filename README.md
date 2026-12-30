@@ -1,5 +1,7 @@
 # Thor-Studio
 
+
+**R5 external adapter / 最新外置适配：** [R5 launcher source](https://github.com/tobecsw/Thor-Tela/releases/tag/adapter-v0.6.2-r5) + [Studio R5](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r5), [unchanged signed Tela engine R4](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). No new engine binary. See [R5 validation](R5-VALIDATION.json) and RELEASE.md.
 **本地最新生产 / Latest local production:** official Studio 0.5.9 + Thor-Tela 0.6.2 R4, native updater and signed manual engine channel verified. [本适配器 / Adapter tag](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r4) · [配套引擎 / Paired engine](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). 原作者 Shawll (panxxpan) 与原免费声明、原生UI完整性及独立 tobecsw 标识保留。
 
 [补丁功能与验收清单 / Patch and regression manifest](https://github.com/tobecsw/Thor-H3/blob/main/PATCH-MANIFEST.md)

@@ -33,8 +33,8 @@ for q in (a.runtime,a.models):assert q.is_dir(),q
 for q in (a.engine,a.ffprobe,a.gpu_lock,a.pipeline_lock):assert q.is_file(),q
 # Exact accepted R3/R4 binary/paired guard compatibility for a new installation.
 qualified={
- "4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d":(47859552,('582d191bb9728d51bdfa8f6d73899decb2faa5eedbcaac96a32cc08c8ec4251b','ac0af59df768b750c3842650d823ebcba0d693ac7d3c922e40d3b57d8339e65f','4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a')),
- "de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f":(47792608,('4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a')),
+ "4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d":(47859552,('582d191bb9728d51bdfa8f6d73899decb2faa5eedbcaac96a32cc08c8ec4251b','ac0af59df768b750c3842650d823ebcba0d693ac7d3c922e40d3b57d8339e65f','4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a','1632cd6232031242ea5fc07ef87cee433f19319fb9e2cd858b05011fd4a3c5aa')),
+ "de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f":(47792608,('4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a','1632cd6232031242ea5fc07ef87cee433f19319fb9e2cd858b05011fd4a3c5aa')),
 }
 engine_hash=hashlib.file_digest(a.engine.open('rb'),'sha256').hexdigest()
 matched=qualified.get(engine_hash)
@@ -64,7 +64,7 @@ if cfg.exists():
  assert Path(json.loads(cfg.read_text())['models_dir']).resolve()==a.models,'Existing model root mismatch'
 else:
  daily40=r3 and snapshot()['pool_gib']==45.0
- cfg.write_text(json.dumps({'models_dir':str(a.models),'text_quant':'nvfp4','vram_policy':'auto','vram_budget_mode':'custom' if daily40 else 'recommended','vram_budget_custom_gb':40 if daily40 else 0,'auto_check_update':False,'comfyui_fallback':False,'mcp_lan_enabled':False},indent=2))
+ cfg.write_text(json.dumps({'models_dir':str(a.models),'text_quant':'auto','preview_mode':'off','vram_policy':'auto','vram_budget_mode':'custom' if daily40 else 'recommended','vram_budget_custom_gb':40 if daily40 else 0,'auto_check_update':False,'comfyui_fallback':False,'mcp_lan_enabled':False},indent=2))
  cfg.chmod(0o600)
 env=os.environ.copy()
 env.update(THOR_CUDA_ROOT=str(a.runtime),THOR_STUDIO_MODELS=str(a.models),THOR_STUDIO_FOUNDATION=str(a.runtime),THOR_STUDIO_SPILL=str(spill),TELA_CACHE=str(a.cache),TELA_OUTPUT_DIR=str(a.output),TMPDIR=str(spill),THOR_STUDIO_BIND='127.0.0.1',THOR_STUDIO_PEERS='127.0.0.1',THOR_STUDIO_PORT=str(a.port),THOR_TELA_BINARY=str(a.engine),THOR_FFPROBE=str(a.ffprobe),THOR_GPU_LOCK=str(a.gpu_lock),THOR_PIPELINE_LOCK=str(a.pipeline_lock),THOR_STUDIO_STATE=str(a.state),THOR_OUTPUT_ROOT=str(a.output),THOR_STAGING_ROOT=str(a.staging),THOR_POOL_PAGES=str(a.pool_pages),TELA_THOR_NVFP4='1',PYTHONDONTWRITEBYTECODE='1')

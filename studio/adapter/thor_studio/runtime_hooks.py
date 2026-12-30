@@ -10,23 +10,42 @@ def wrap(mod,name,handler):
     setattr(mod,name,call)
     return call
 def install_registry(reg):
+    from studio.catalog import scanner
+    local_names=frozenset(("qwen3vl_32b_minimax_h3_nvfp4.safetensors","qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors"))
+    awq_name="qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"
+    legacy_id="qwen3vl_nvfp4_awq"  # Existing Thor callers used this ID for local non-AWQ; preserve it.
+    official_id="qwen3vl_nvfp4_awq_official"
     def encoder(fn,p,gpu_cc=0,*,allow_ampere_nvfp4=False):
         p=Path(p)
         if gpu_cc!=110:return fn(p,gpu_cc,allow_ampere_nvfp4=allow_ampere_nvfp4)
-        # Do not claim SM120 support globally. Reuse upstream header inspection,
-        # then restrict NVFP4 to the real validated physical encoder.
-        real=p.resolve()
+        try:real=p.resolve(strict=True)
+        except (OSError,RuntimeError):return {"valid":False,"is_h3":True,"precision":"other","reason":"Missing or broken text encoder link"}
         result=fn(real,gpu_cc,allow_ampere_nvfp4=True)
         if result.get("precision") in ("nvfp4","nvfp4_awq"):
-            if not supports_text_checkpoint(gpu_cc,result["precision"],real.name):
-                result.update(valid=False,reason="Thor: encoder not validated for SM110a")
+            hdr,err=reg._read_safetensors_header(real);keys=[k for k in (hdr or {}) if k!="__metadata__"]
+            # The real tested non-AWQ format lacks AWQ pre-quant scales; reject renamed AWQ, corrupt headers,
+            # or an untested layout. Native doctor and upstream header both remain mandatory.
+            if (not result.get("valid") or not hdr or not any("weight_scale_2" in k for k in keys)
+                or any("pre_quant_scale" in k or ".qzeros" in k for k in keys)
+                or not supports_text_checkpoint(gpu_cc,result["precision"],real.name)):
+                result.update(valid=False,reason="Thor: NVFP4 checkpoint/layout not verified for SM110a")
         return result
     wrap(reg,"inspect_text_encoder_header",encoder)
+    wrap(scanner,"inspect_text_encoder_header",encoder)
+    def safe_files(fn,cat):
+        # Upstream scanner stats every returned text path; a dangling symlink must not crash status.
+        return [p for p in fn(cat) if p.is_file() or "qwen3" not in p.name.lower()]
+    wrap(scanner,"_iter_category_safetensors",safe_files)
+    def local_present(root):
+        if not root or not thor_text_nvfp4(110):return False
+        return any(p.name.lower() in local_names and reg.inspect_text_encoder_header(p,110,allow_ampere_nvfp4=True).get("valid")
+                   for p in scanner._iter_category_safetensors(Path(root)/"text_encoders"))
     def bundle(fn,precision,playstyles,gpu_cc=0):
         if gpu_cc!=110:return fn(precision,playstyles,gpu_cc)
         ids=fn("int8" if precision not in ("int4","int8") else precision,playstyles,gpu_cc)
-        if thor_text_nvfp4(gpu_cc):
-            ids=["qwen3vl_nvfp4_awq" if i in ("qwen3vl_int4","qwen3vl_int8") else i for i in ids]
+        if local_present(m.root()):
+            ids=[legacy_id if i in ("qwen3vl_int4","qwen3vl_int8") else i for i in ids]
+        # A blank install keeps the upstream official INT4/INT8 candidate, not an unofficial default.
         if "image" not in playstyles:ids=[i for i in ids if i!="image_vae_2d"]
         return list(dict.fromkeys(ids))
     wrap(reg,"build_bundle_model_ids",bundle)
@@ -35,16 +54,73 @@ def install_registry(reg):
             extra_roots=[m.select_models(p) for p in (extra_roots or [])]
         r=fn(models_dir,gpu_cc,extra_roots=extra_roots,tela_version=tela_version)
         if gpu_cc!=110:return r
+        local=[]
+        for t in r.get("available_text_encoders",[]):
+            q=Path(t.get("abs_path") or Path(models_dir)/"text_encoders"/t["filename"])
+            real=q.resolve();t.update(resolved_file=real.name,alias=q.is_symlink())
+            if t.get("precision")=="nvfp4" and real.name.lower() in local_names:
+                t.update(is_official=False,source_type="user_supplied_non_awq",compatible=True,physical_id=f"{real.stat().st_dev}:{real.stat().st_ino}",
+                         label=("Local third-party Heretic NVFP4 (non-AWQ)" if "heretic" in real.name.lower() else "Local supplied NVFP4 (non-AWQ)") + (" [alias]" if q.is_symlink() else ""))
+                local.append(t)
+            else:
+                # A catalog filename describes the intended source, but is not proof of a local file's provenance.
+                t.update(source_type="upstream_compatible_file",provenance_verified=False)
         for c in r.get("catalog",[]):
             p=c.get("abs_path")
             if p:
                 q=Path(p);c.update(resolved_file=q.resolve().name,alias=q.is_symlink(),validation="header_checked")
-            if c["id"]=="qwen3vl_nvfp4_awq" and thor_text_nvfp4(gpu_cc):
-                c.update(name="Thor Qwen3-VL 32B NVFP4 (non-AWQ)",filename="qwen3vl_32b_minimax_h3_nvfp4.safetensors",ms_repo=None,hf_repo=None,ms_path=None,hf_path=None)
+            if c["id"] in ("qwen3vl_int4","qwen3vl_int8"):
+                c.update(source_type="official_catalog_candidate",provenance_verified=False,
+                         compatibility="native_header_checked" if c["installed"] else "official_candidate_not_installed")
+        old=next(c for c in r["catalog"] if c["id"]==legacy_id)
+        official=dict(old)
+        official.update(id=official_id,name="Official Qwen3-VL 32B NVFP4 AWQ (SM110a not qualified)",
+                        filename=awq_name,alt_filenames=[],precision="nvfp4_awq",installed=False,matched_file="",abs_path="",
+                        resolved_file="",alias=False,validation="not_runtime_qualified",compatible=False,downloadable=False,
+                        source_type="official_catalog_candidate",official_repo=old.get("hf_repo"),official_path=old.get("hf_path"),
+                        ms_repo=None,hf_repo=None,ms_path=None,hf_path=None,has_download_cache=False)
+        # Metadata/header-only check of exact official-named local/cache files; do not activate or move them.
+        # Only bounded known cache layouts are searched; private paths never enter the download/source fields.
+        present=[];cached=[];base=Path(models_dir) if models_dir else None
+        def awq_present(p):
+            try:
+                if not p.is_file() or p.resolve().name.lower()!=awq_name:return False
+                hdr,_=reg._read_safetensors_header(p.resolve())
+                keys=[k for k in (hdr or {}) if k!="__metadata__"]
+                return bool(hdr and any("weight_scale_2" in k for k in keys) and any("pre_quant_scale" in k for k in keys))
+            except (OSError,RuntimeError):return False
+        if base and base.is_dir():
+            present=[p for p in scanner._iter_category_safetensors(base/"text_encoders") if p.name.lower()==awq_name and awq_present(p)]
+            cache=base/".studio-download"
+            patterns=("*"+"/"+awq_name,"*/*/"+awq_name,"*/*/text_encoders/"+awq_name)
+            seen=set()
+            for pattern in patterns:
+                for p in cache.glob(pattern):
+                    if p.is_symlink() or not awq_present(p):continue
+                    st=p.stat();identity=(st.st_dev,st.st_ino)
+                    if identity not in seen:seen.add(identity);cached.append(p)
+        official.update(present_in_model_library=bool(present),has_download_cache=bool(cached),
+                        cache_only=bool(cached and not present),cache_distinct_files=len(cached),
+                        availability="present_not_qualified" if present else ("cached_not_activated" if cached else "not_installed"))
+        official["name"]+=(" [present, not enabled]" if present else (" [cached, not activated]" if cached else ""))
+        legacy_name="qwen3vl_32b_minimax_h3_nvfp4.safetensors"
+        # Choose old exact active filename if valid; otherwise accept the direct compatible file without requiring a symlink.
+        pick=next((t for t in local if Path(t["filename"]).name.lower()==legacy_name),local[0] if local else None)
+        old.update(name="Local supplied Qwen3-VL 32B NVFP4 non-AWQ (legacy catalog ID)",filename=pick["filename"] if pick else legacy_name,
+                   alt_filenames=sorted(local_names-{legacy_name}),precision="nvfp4",ms_repo=None,hf_repo=None,ms_path=None,hf_path=None,
+                   installed=bool(pick),matched_file=pick["filename"] if pick else "",abs_path=pick["abs_path"] if pick else "",
+                   resolved_file=pick["resolved_file"] if pick else "",alias=pick["alias"] if pick else False,
+                   validation="native_header_checked" if pick else "missing_or_incompatible",source_type="user_supplied_non_awq",
+                   physical_count=len({t["physical_id"] for t in local}),downloadable=False,compatible=bool(pick),
+                   provenance_verified=False,has_download_cache=False)
+        if pick and "heretic" in pick["resolved_file"].lower():old["name"]="Local third-party Heretic NVFP4 non-AWQ (legacy catalog ID)"
+        r["catalog"].insert(r["catalog"].index(old)+1,official)
+        if base:
+            for fnm in local_names|{awq_name}:
+                p=base/"text_encoders"/fnm
+                if p.is_symlink() and not p.is_file():
+                    r["incompatible_dit"].append({"filename":"text_encoders/"+fnm,"size_gb":0,"role":"text_encoder","precision":"other","compatible":False,"reason":"Broken text encoder link"})
         r.get("available_dit",[]).sort(key=lambda d:({"ref2va":0,"fl2va":1,"remake_swap":2,"remake_edit":3,"general":4,"image":5}.get(d["role"],9),{"int8":0,"int4":1,"bf16":2,"nvfp4":9}.get(d["precision"],9),d["filename"].lower()))
-        for t in r.get("available_text_encoders",[]):
-            q=Path(t.get("abs_path") or Path(models_dir)/"text_encoders"/t["filename"])
-            t.update(resolved_file=q.resolve().name,alias=q.is_symlink())
         r.get("available_text_encoders",[]).sort(key=lambda t:{"nvfp4":0,"w4a8":1,"int8":2,"nvfp4_awq":9}.get(t.get("precision"),8))
         return r
     wrap(reg,"scan_models_directory",scan)
@@ -230,6 +306,48 @@ def install_app(a):
     wrap(a,"_build_mcp_status",mcp)
 
 
+def thor_native_driver_status(env):
+    """Use the real Tegra native doctor only for the desktop nvidia-smi absence false negative."""
+    driver=env.get("driver",{});doc=env.get("doctor",{});cap=doc.get("hardware_capabilities",{})
+    if not (driver.get("driver_ok") is False and driver.get("has_gpu") is False
+            and driver.get("gpu_count")==0 and not driver.get("driver_version")
+            and not driver.get("driver_warn")
+            and driver.get("message","").startswith("\u672a\u68c0\u6d4b\u5230 NVIDIA \u663e\u5361\u9a71\u52a8")):
+        return
+    if not (doc.get("gpu_name")=="Thor" and doc.get("gpu_cc")==110
+            and doc.get("gpu_unified") is True and doc.get("gpu_support")=="supported"
+            and doc.get("cc_supported") is True and doc.get("kernel_image_ok") is True
+            and not doc.get("kernel_image_error") and cap.get("native_report_verified") is True
+            and cap.get("is_thor_blackwell") is True and cap.get("thor_arch")=="sm_110a"
+            and env.get("tela_exe_ok") is True and env.get("cublas_ok") is True
+            and env.get("cuda_missing_dlls")==[] and env.get("ffmpeg_ok") is True
+            and env.get("ffmpeg_full_build") is True and env.get("ffmpeg_in_path") is True
+            and env.get("ffmpeg_needs_upgrade") is False and env.get("ffmpeg_has_libx264") is True
+            and env.get("ffmpeg_path") and env.get("ffprobe_path")):
+        return
+    import json
+    try:
+        raw=json.loads(doc["raw_output"]);gpu=raw["gpu"];build=raw["build"];media=raw["media"]
+        drv=gpu["driver_version"];rt=gpu["runtime_version"];vram=gpu["vram_total_mb"]
+        if not (raw.get("ok") is True and gpu.get("ok") is True
+                and gpu.get("name")=="Thor" and gpu.get("cc")==110 and gpu.get("unified") is True
+                and gpu.get("support")=="supported" and gpu.get("kernel_image_ok") is True
+                and not gpu.get("kernel_image_error") and build.get("cuda_arch_target")=="sm_110a"
+                and media.get("ffmpeg") is True and media.get("ffprobe") is True
+                and type(drv) is int and drv>0 and drv==doc.get("cuda_driver_version")
+                and type(rt) is int and rt>0 and rt==doc.get("cuda_runtime_version")
+                and type(vram) is int and vram>0 and doc.get("gpu_count")>=1):
+            return
+    except (KeyError,TypeError,ValueError,AttributeError):
+        return
+    version=lambda n: f"{n//1000}.{(n%1000)//10}"
+    # CUDA driver API version is not a desktop NVIDIA package version.
+    env["driver"]={**driver,"has_gpu":True,"gpu_name":"Thor","gpu_count":doc["gpu_count"],
+                   "driver_ok":True,"vram_total_gb":vram/1024,
+                   "native_driver_verified":True,"detection_source":"tela-native-doctor",
+                   "cuda_driver_version":drv,"cuda_runtime_version":rt,
+                   "message":f"Thor native CUDA driver API {version(drv)} / runtime {version(rt)}; kernel image verified"}
+
 def check_native_integrity(a):
     verify=getattr(a,"verify_studio_integrity",None)
     if verify is not None:
@@ -326,6 +444,7 @@ def install_routes(a):
     replace("/api/gallery/delete","POST",delete)
     def status():
         r=a.api_status();env=r["env"];doc=env["doctor"]
+        thor_native_driver_status(env)
         root=m.root();usage=__import__("shutil").disk_usage(root)
         env.update(host_memory=a.get_host_memory_info(),model_path_locked=True,model_reserve_bytes=4*1024**3,function_support=m.function_support(r["models"],doc),drives=[{"drive":str(root),"default_dir":str(root),"free_gb":round(usage.free/1024**3,1),"free_bytes":usage.free,"total_gb":round(usage.total/1024**3,1),"locked":True}])
         return r
@@ -398,6 +517,94 @@ def install_routes(a):
             return a.api_scan_model_directory(req)
         replace("/api/scan-model-directory","POST",scan)
         m.POST.add("/api/scan-model-directory")
+    # THOR optional light-preview guard. Official media_gallery and its cache remain unchanged.
+    from studio.services import media_gallery as thumb_native
+    import hashlib as thumb_hashlib, threading as thumb_threading, time as thumb_time
+    from pathlib import Path as ThumbPath
+    thumb_slot=thumb_threading.Lock()
+    thumb_failures={}
+    def safe_thumb(src:str,w:int=360,v:str=""):
+        target=thumb_native._resolve_thumb_source(src)
+        out_root=ThumbPath(thumb_native.app_attr("OUTPUT_DIR",thumb_native.OUTPUT_DIR)).resolve()
+        st=target.stat()
+        # All passive previews share the gallery's single 360px cache representation.
+        width=360
+        seed=f"{target.relative_to(out_root).as_posix()}|{st.st_mtime_ns}|{st.st_size}|{width}"
+        key=thumb_hashlib.sha1(seed.encode("utf-8",errors="replace")).hexdigest()[:24]
+        cache=(out_root/"cache"/"thumbs"/(key+".jpg"))
+        def verified_cached():
+            try:
+                return cache.is_file() and not cache.is_symlink() and cache.resolve()==cache and 0<cache.stat().st_size<=1024*1024
+            except OSError:return False
+        def cached_response():
+            from fastapi.responses import FileResponse
+            if not verified_cached():raise HTTPException(404,"Lightweight preview unavailable")
+            return FileResponse(cache,media_type="image/jpeg",headers={"Cache-Control":"private, max-age=86400"})
+        if verified_cached():return cached_response()
+        if not thumb_slot.acquire(blocking=False):raise HTTPException(429,"Preview worker busy")
+        try:
+            if verified_cached():return cached_response()
+            if thumb_failures.get(key,0)>thumb_time.monotonic():raise HTTPException(404,"Preview temporarily unavailable")
+            # Cached hits avoid decoding. On a miss, never compete with active generation or low ordinary RAM.
+            if a.TASKS.running or a.QUEUE_CTRL.is_any_busy() or a.QUEUE_CTRL.snapshot().get("pending_count",0):
+                raise HTTPException(429,"Preview delayed during media task")
+            mem_kb=int(next(x.split()[1] for x in ThumbPath("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable:")))
+            if mem_kb<3500*1024 or st.st_size>128*1024*1024:
+                raise HTTPException(429,"Preview resource limit")
+            try:
+                result=thumb_native.generate_media_thumbnail_service(src=src,w=width,v=v)
+                # Native upstream may fall back to its original FileResponse. Reject before any original body is sent.
+                if ThumbPath(result.path).resolve()!=cache or not verified_cached():
+                    raise HTTPException(404,"Lightweight preview unavailable; open original explicitly")
+                return cached_response()
+            except Exception:
+                if len(thumb_failures)>=256:thumb_failures.clear()
+                thumb_failures[key]=thumb_time.monotonic()+300
+                raise
+        finally:thumb_slot.release()
+    replace("/api/thumb","GET",safe_thumb)
+    m.READ.add("/api/thumb")
+
+    # Private Studio 0.5.9 legacy-preset compatibility. Serve only this audited module;
+    # never edit the vendor's original bytes, and fall back to official source on other versions.
+    from starlette.routing import Mount
+    from fastapi.responses import Response
+    import hashlib as preset_hashlib
+    preset_source=a.STUDIO_DIR/"static/js/workspaces/preset-workshop.js"
+    if getattr(a,"STUDIO_VERSION",None)=="0.5.9" and preset_source.is_file():
+        preset_bytes=preset_source.read_bytes()
+        if preset_hashlib.sha256(preset_bytes).hexdigest()=='081c1663b75085efd6214bcab0c7b4eabdf06fafa97769ce4c2a1bc20d15b650':
+            preset_text=preset_bytes.decode("utf-8")
+            preset_replacements=[('const sl = presetObj.slots?.base ? _pwMakeSlots(presetObj.slots) : null;', 'const sl = _pwSlotsFromRecipe(presetObj);'), ("const loras = (st.models.available_loras || []).map(l => String(l.filename || '').toLowerCase());", "const modelBase = v => String(v || '').replace(/\\\\/g, '/').split('/').pop().toLowerCase();\n  const present = new Set();\n  const addFile = v => { const base = modelBase(v); if (base) present.add(base); };\n  Object.entries(st.models).forEach(([k, rows]) => {\n    if (!k.startsWith('available_') || !Array.isArray(rows)) return;\n    rows.forEach(x => { if (x && x.compatible !== false) { addFile(x.filename); addFile(x.resolved_file); } });\n  });\n  cat.filter(x => x.installed).forEach(x => { addFile(x.filename); addFile(x.matched_file); });"), ('const reqs = Array.isArray(presetObj?.required_models) ? presetObj.required_models : (presetObj?.params?.referenced_models || []);', 'const reqs = new Set([..._pwCollectRequiredModels(s), ...(Array.isArray(presetObj?.required_models) ? presetObj.required_models : (presetObj?.params?.referenced_models || []))]);'), ('!loras.some(fn => fn.includes(String(r).toLowerCase()))', '!present.has(modelBase(r))')]
+            for before,after in preset_replacements:
+                if preset_text.count(before)!=1:raise RuntimeError("Unexpected legacy-preset source context")
+                preset_text=preset_text.replace(before,after)
+            preset_path="/static/js/workspaces/preset-workshop.js"
+            def legacy_preset_module():
+                return Response(preset_text,media_type="application/javascript",headers={"Cache-Control":"no-cache"})
+            routes=a.app.router.routes
+            indexes=[i for i,r in enumerate(routes) if isinstance(r,Mount) and r.path=="/static"]
+            if len(indexes)==1:
+                a.app.add_api_route(preset_path,legacy_preset_module,methods=["GET"],include_in_schema=False)
+                routes.insert(indexes[0],routes.pop())
+
+    # Keep native UI intact on disk; only adapt this precise official model-manager module.
+    text_ui=a.STUDIO_DIR/"static/js/modals/system-modals.js"
+    if getattr(a,"STUDIO_VERSION",None)=="0.5.9" and text_ui.is_file():
+        ui_bytes=text_ui.read_bytes()
+        if preset_hashlib.sha256(ui_bytes).hexdigest()=="ac542c1e87ec6548a1d5d72a959d5e74ae5bd30158b680418d184c6666cab015":
+            ui_text=ui_bytes.decode("utf-8")
+            for before,after in [("const teId = (store.mgrPrec === 'nvfp4' && teNvfp4Ok) ? 'qwen3vl_nvfp4_awq' : (store.mgrPrec === 'int4' ? 'qwen3vl_int4' : 'qwen3vl_int8');", "const teId = doc.gpu_cc === 110 ? (catById.qwen3vl_nvfp4_awq?.installed ? 'qwen3vl_nvfp4_awq' : (store.mgrPrec === 'int4' ? 'qwen3vl_int4' : 'qwen3vl_int8')) : ((store.mgrPrec === 'nvfp4' && teNvfp4Ok) ? 'qwen3vl_nvfp4_awq' : (store.mgrPrec === 'int4' ? 'qwen3vl_int4' : 'qwen3vl_int8'));"), ("c.installed || dlActive ? ''", "c.installed || dlActive || c.downloadable === false ? ''"), ('const label = c.installed ? ', "const label = c.availability === 'cached_not_activated' ? 'Cached / not enabled' : c.availability === 'present_not_qualified' ? 'Present / not qualified' : c.installed ? ")]:
+                if ui_text.count(before)!=1:raise RuntimeError("Unexpected text model manager source context")
+                ui_text=ui_text.replace(before,after)
+            def thor_text_manager_module():
+                return Response(ui_text,media_type="application/javascript",headers={"Cache-Control":"no-cache"})
+            routes=a.app.router.routes
+            indexes=[i for i,r in enumerate(routes) if isinstance(r,Mount) and r.path=="/static"]
+            if len(indexes)==1:
+                a.app.add_api_route("/static/js/modals/system-modals.js",thor_text_manager_module,methods=["GET"],include_in_schema=False)
+                routes.insert(indexes[0],routes.pop())
+
     # Thor engine channel v1
     from thor_studio import engine_channel
     engine_channel.install(a,m)
