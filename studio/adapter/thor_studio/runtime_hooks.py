@@ -48,6 +48,95 @@ def install_registry(reg):
         r.get("available_text_encoders",[]).sort(key=lambda t:{"nvfp4":0,"w4a8":1,"int8":2,"nvfp4_awq":9}.get(t.get("precision"),8))
         return r
     wrap(reg,"scan_models_directory",scan)
+def install_x99_llm(a):
+    """Opt-in managed-node adapter: exact private LAN API; no credential or auto-load."""
+    from fastapi import HTTPException
+    from studio.services import comfy_llm as llm
+    from studio.routes import generation_routes as generation
+    import requests
+    import json
+    # Disabled by default. A deployment operator, not a browser request,
+    # explicitly identifies the single trusted private IPv4 X99 endpoint.
+    base=os.environ.get("THOR_X99_LLM_BASE","").strip().rstrip("/")
+    if not base:return
+    from urllib.parse import urlsplit
+    import ipaddress
+    parsed=urlsplit(base)
+    try:
+        valid=(parsed.scheme=="http" and parsed.path=="/v1" and parsed.port==8080
+               and not (parsed.username or parsed.password or parsed.query or parsed.fragment)
+               and any(ipaddress.IPv4Address(parsed.hostname) in ipaddress.IPv4Network(net)
+                       for net in ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16"))
+               and base==f"http://{parsed.hostname}:8080/v1")
+    except (ValueError,TypeError):valid=False
+    if not valid:raise RuntimeError("Invalid configured private X99 API")
+    alias="local-resident"
+    def exact(raw):return str(raw or "").strip().rstrip("/")==base
+    def is_api(req,cfg):return llm.normalize_llm_provider(req.llm_provider or cfg.get("llm_provider"))=="api"
+    def configured(fn,cfg):
+        if llm.normalize_llm_provider(cfg.get("llm_provider"))=="api" and exact(cfg.get("llm_api_base")):return True
+        return fn(cfg)
+    def private_get(s,path):
+        return s.get(base+path,headers={"Content-Type":"application/json"},timeout=5,allow_redirects=False)
+    def identify_models(req):
+        cfg=a.load_config()
+        if not (is_api(req,cfg) and exact(req.llm_api_base or cfg.get("llm_api_base"))):
+            return original_models(req)
+        try:
+            with requests.Session() as s:
+                s.trust_env=False
+                r=private_get(s,"/models")
+                if r.status_code!=200:raise HTTPException(502,"X99 model list returned "+str(r.status_code))
+                data=r.json().get("data")
+                if not isinstance(data,list):raise ValueError("Invalid model list")
+                ids=sorted({str(x["id"]).strip() for x in data if isinstance(x,dict) and isinstance(x.get("id"),str) and x["id"].strip()})
+                detail=private_get(s,"/models/"+alias)
+                if detail.status_code==200:
+                    d=detail.json()
+                    if d.get("id")==alias and d.get("resident_only") is True and d.get("listed") is False:
+                        ids=[alias]+[i for i in ids if i!=alias]
+                return {"ok":True,"models":ids[:300]}
+        except HTTPException:raise
+        except (requests.RequestException,ValueError,TypeError,AttributeError) as e:
+            raise HTTPException(502,"X99 model list unavailable: "+type(e).__name__) from e
+    def response_error(message):
+        r=requests.Response();r.status_code=400;r._content=json.dumps({"error":{"message":message}}).encode();r.encoding="utf-8"
+        return r
+    def guarded_completion(fn,url,*,headers,payload,timeout):
+        if url!=base+"/chat/completions":return fn(url,headers=headers,payload=payload,timeout=timeout)
+        # No external provider credential, cookies, netrc, proxy or redirects.
+        # Explicit canonical names cannot switch weights; the hidden alias
+        # already enforces resident-only at the gateway and rejects the header.
+        model=payload.get("model")
+        if not isinstance(model,str) or not model.strip():
+            return response_error("Select an X99 model or local-resident")
+        for msg in payload.get("messages",[]):
+            content=msg.get("content") if isinstance(msg,dict) else None
+            if isinstance(content,list) and any(not isinstance(part,dict) or part.get("type")!="text" for part in content):
+                return response_error("X99 resident local models are text-only; use a vision-capable provider for image/video analysis")
+        safe_headers={"Content-Type":"application/json"}
+        if model!=alias:safe_headers["X-X99-Resident-Only"]="1"
+        with requests.Session() as s:
+            s.trust_env=False
+            return s.post(url,headers=safe_headers,json=payload,timeout=timeout,allow_redirects=False)
+    def test(req):
+        cfg=a.load_config()
+        if is_api(req,cfg) and exact(req.llm_api_base or cfg.get("llm_api_base")):
+            # Satisfy only the official UI preflight; this sentinel never
+            # leaves the process, nor is it saved. Wire transport strips keys.
+            req=req.model_copy(update={"llm_api_base":base,"llm_api_key":"thor-private-no-auth"})
+        return original_test(req)
+    original_models=generation.run_llm_models
+    original_test=generation.run_llm_test
+    wrap(a,"_llm_configured",configured)
+    wrap(a,"_post_chat_completion",guarded_completion)
+    llm._llm_configured=a._llm_configured
+    llm._post_chat_completion=a._post_chat_completion
+    generation.run_llm_models=llm.run_llm_models=identify_models
+    generation.run_llm_test=llm.run_llm_test=test
+    if hasattr(a,"run_llm_models"):a.run_llm_models=identify_models
+    if hasattr(a,"run_llm_test"):a.run_llm_test=test
+
 def install_app(a):
     # Persistent state stays outside the official source checkout.
     state=Path(os.environ["THOR_STUDIO_STATE"])
@@ -64,6 +153,7 @@ def install_app(a):
         return cfg
     wrap(a,"load_config",config)
     wrap(a,"save_config",lambda fn,cfg:fn(m.config(cfg)))
+    install_x99_llm(a)
     def annotate(g):
         cc=int(g.get("gpu_cc") or 0)
         g.update(is_blackwell=cc==110 or cc>=120,hardware_capabilities=capabilities(cc),recommended_precision=capabilities(cc)["recommended_dit_precision"])

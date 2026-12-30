@@ -15,8 +15,8 @@
   "thor_studio/managed.py": "1e13a3d0d67d2d7c31e41fdfdd93afe8f1b3bcc4a64b5eec171eb60233cde19a",
   "thor_studio/native-route-contract.json": "8daf33e4e137028df39bec8f18c06f50ac6b2a405e4e23b853d98b6303aa345b",
   "thor_studio/route_contract.py": "328c7ddc82be5f3ac211908006446a5b414e8e7d8debba09451830f813e36b21",
-  "thor_studio/runtime_hooks.py": "504e703b5c8f1664c730dc1d1985bfefccf326fa574db3543f6b5842714d61bc",
+  "thor_studio/runtime_hooks.py": "40202259f46f43da9cd2f3c3217db7b9008b556dfcea4475db71e71a681fb52c",
   "thor_studio/supervisor.py": "4b3b7e3eaf4f6a62ec59d535f8cc398beecdfcb9dc70e5fb967a27c771347fb7",
   "thor_studio/verified_public_models.json": "793dca6229910ec73a02278de37c084c5812ee0f27a6fa0cee2bc78ce7561d5e",
-  "thor_studio/engine_channel.py": "817a19784d6d9f905377a3eeabb24181993d0ce7ad7982734968cf33900f1373"
+  "thor_studio/engine_channel.py": "1d36a8bad381e281f2030c6831d9e9a22f382f47b96614a3882bdbbfa1a0de0e"
 }

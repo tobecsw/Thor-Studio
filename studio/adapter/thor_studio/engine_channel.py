@@ -8,9 +8,10 @@ MCowBQYDK2VwAyEA5ANoTyiDA9AtgS5+ANpNXzfegZsgnjEUdd+BXPuPcKY=
 -----END PUBLIC KEY-----
 """
 API = "/api/thor/engine"
-R3_VERSION = '0.6.1'
-R3_TAG = 'v0.6.1-r3'
-R3_ENGINE = '4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d' 
+QUALIFIED_RELEASES = {
+    '0.6.1': {'tag':'v0.6.1-r3','engine':'4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d','launchers':('582d191bb9728d51bdfa8f6d73899decb2faa5eedbcaac96a32cc08c8ec4251b','ac0af59df768b750c3842650d823ebcba0d693ac7d3c922e40d3b57d8339e65f','4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a')},
+    '0.6.2': {'tag':'v0.6.2-r4','engine':'de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f','launchers':('4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a')},
+}
 def require(test, message):
     if not test:
         raise ValueError(message)
@@ -19,11 +20,11 @@ def ver(s):
     return tuple(map(int,s.split('.')))
 def release_tag(version):
     ver(version)
-    return R3_TAG if version == R3_VERSION else 'v'+version
+    return QUALIFIED_RELEASES.get(version,{}).get('tag','v'+version)
 def release_version(tag):
-    # The qualified R3 release must be invisible to old numeric-only readers.
-    if tag == R3_TAG:return R3_VERSION
-    if isinstance(tag,str) and re.fullmatch(r'v[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}',tag) and tag != 'v'+R3_VERSION:
+    for version,qualified in QUALIFIED_RELEASES.items():
+        if tag==qualified['tag']:return version
+    if isinstance(tag,str) and re.fullmatch(r'v[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}',tag) and tag[1:] not in QUALIFIED_RELEASES:
         return tag[1:]
     return None
 def sha(p):
@@ -48,6 +49,7 @@ def signed(raw):
     m=json.loads(body);ver(m['version'])
     require(m['schema']==1 and m['arch']=='linux-aarch64-sm110a' and m['abi']==5,'目标平台或 ABI 不兼容')
     require(0<m['size']<=256*1024**2 and all(re.fullmatch('[a-f0-9]{64}',m[k]) for k in ('sha256','engine')),'清单字段错误')
+    if m['version'] in QUALIFIED_RELEASES:require(m['engine']==QUALIFIED_RELEASES[m['version']]['engine'],'已验引擎不匹配')
     return m
 def fetch(url,limit,timeout):
     with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Thor-Studio/1'}),timeout=timeout) as r:
@@ -90,12 +92,11 @@ class Channel:
         require(p.is_relative_to(self.root) and p.name=='tela-native','版本路径不可信')
         m=signed((p.parents[1]/'release.json').read_bytes())
         require(sha(p)==m['engine'],'引擎内容已改变')
-        # R3 needs a compatible protected launcher; do not activate a signed binary
-        # with an older adapter that cannot enable the verified DRIVE pool ledger.
-        if m['version']==R3_VERSION:
-            require(m['engine']==R3_ENGINE,'R3引擎不匹配')
+        # Both R3 and R4 must use their explicitly qualified guarded launchers.
+        if qualified:=QUALIFIED_RELEASES.get(m['version']):
+            require(m['engine']==qualified['engine'],'已验引擎不匹配')
             paired=Path(os.environ.get('THOR_TELA_LAUNCHER') or self.launch).resolve()
-            require(paired.is_file() and sha(paired) in ('582d191bb9728d51bdfa8f6d73899decb2faa5eedbcaac96a32cc08c8ec4251b','ac0af59df768b750c3842650d823ebcba0d693ac7d3c922e40d3b57d8339e65f'),'先手动更新Thor外置启动器，再安装配套Tela 0.6.1 R3')
+            require(paired.is_file() and sha(paired) in qualified['launchers'],'先手动更新Thor外置启动器，再安装配套Tela版本')
         return p
     def recover(self):
         journal=self.root/'pending'
@@ -128,7 +129,7 @@ class Channel:
         latest=max(tags,key=ver)
         raw=fetch(BASE+'download/'+release_tag(latest)+'/thor-channel.json',8191,15)
         m=signed(raw);require(m['version']==latest,'发布标签不匹配')
-        if latest==R3_VERSION:require(m['engine']==R3_ENGINE,'R3引擎不匹配')
+        if latest in QUALIFIED_RELEASES:require(m['engine']==QUALIFIED_RELEASES[latest]['engine'],'已验引擎不匹配')
         if self.manifest:require(ver(m['version'])>=ver(self.manifest['version']),'拒绝旧发布清单')
         put(self.cache,raw);self.manifest=m
     def prepare(self,m):

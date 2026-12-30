@@ -1,10 +1,10 @@
 # Thor-Studio
 
-**本地最新生产 / Latest local production:** official Studio 0.5.9 + Thor-Tela 0.6.1 R3, native updater and signed manual engine channel verified. [本适配器 / Adapter tag](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r3) · [配套引擎 / Paired engine](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.1-r3). 原作者 Shawll (panxxpan) 与原免费声明、原生UI完整性及独立 tobecsw 标识保留。
+**本地最新生产 / Latest local production:** official Studio 0.5.9 + Thor-Tela 0.6.2 R4, native updater and signed manual engine channel verified. [本适配器 / Adapter tag](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r4) · [配套引擎 / Paired engine](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). 原作者 Shawll (panxxpan) 与原免费声明、原生UI完整性及独立 tobecsw 标识保留。
 
 [补丁功能与验收清单 / Patch and regression manifest](https://github.com/tobecsw/Thor-H3/blob/main/PATCH-MANIFEST.md)
 
-已有部署：先手动更新本外置适配与 Thor-Tela launcher，再在原「Tela 本体升级」检查签名包；Studio自身仍走上游手动更新。原0.5.3→0.5.9真实生产；原0.5.9→0.5.3原生回退/监督重启在隔离环境实际通过。旧版未更新外置适配的按钮不显示 R3；先完成一次手动外置适配和launcher更新，再按按钮。For an existing installation, update the external adapter/launcher first, then use the manual signed engine or native Studio update; do not bypass checks.
+已有部署：先手动更新本外置适配与 Thor-Tela launcher，再在原「Tela 本体升级」检查签名包；Studio自身仍走上游手动更新。原0.5.3→0.5.9真实生产；原0.5.9→0.5.3原生回退/监督重启在隔离环境实际通过。旧版未更新外置适配的按钮不显示 R4；先完成一次手动外置适配和launcher更新，再按按钮。For an existing installation, update the external adapter/launcher first, then use the manual signed engine or native Studio update; do not bypass checks.
 
 **极简维护 · 能力解锁 · 性能调优**
 **Minimal Maintenance · Capability Unlocking · Performance Tuning**
@@ -56,3 +56,7 @@ All generation tasks must use the same resource coordination paths. Acquire mode
 
 保留 [上游 Studio 许可](studio/LICENSE) 和修改声明；自主代码公开许可尚未选定。
 Preserve the [upstream Studio license](studio/LICENSE) and modification notices. The public license for independently authored code is not yet selected. See [NOTICE](NOTICE.md).
+
+### R4 opt-in local LLM endpoint
+
+The official Studio 0.5.9 source remains unchanged. A deployment operator may explicitly set THOR_X99_LLM_BASE to a single trusted RFC1918 IPv4 HTTP endpoint on port 8080 with path /v1. Default: empty (disabled). No private address is bundled. Only that canonical endpoint supports empty credentials; no proxy or redirect, no credential forwarding, explicit model requests use resident-only and the hidden local-resident alias avoids switching. Text models reject image content; external providers retain their original authentication and transport. This does not auto-load weights or change user selection.

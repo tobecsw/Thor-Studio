@@ -1,0 +1,23 @@
+{
+  "upstream_studio": "0.5.9",
+  "official_integrity": true,
+  "same_signed_engine": "de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f",
+  "fresh_no_gpu_install": {
+    "signed_unpack": true,
+    "old_pair_rejected": true,
+    "new_portable_start": true,
+    "engine": "0.6.2",
+    "studio_integrity": true,
+    "ui": true,
+    "default_40": true,
+    "manual": true,
+    "no_gpu": true,
+    "x99_opt_in_disabled": true
+  },
+  "x99_opt_in_default_disabled": true,
+  "actual_device_models_count": 3,
+  "external_provider_blank_key_rejected": true,
+  "isolated_7_unsafe_endpoints_rejected": true,
+  "mock_chat_no_real_inference": true,
+  "official_studio_source_modified": false
+}
