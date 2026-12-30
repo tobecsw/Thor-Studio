@@ -1,14 +1,26 @@
 {
   "studio": {
     "repository": "https://github.com/panxxpan/Tela-H3-Studio",
+    "commit": "a3651505c37ac86157089c3cf2c24eb6938e0e4b",
+    "tag": "v0.5.9",
+    "release_archive_sha256": "0e0e426df6ea28a85c227bbc990f3158a1d15fd1622e5b459c677075ca53528a",
+    "source_tree_manifest_sha256": "fef3e8a7a3e27de488e5672cc8cd59cb47f15ad7431ea881b23fdc6cc0bdc401",
+    "source_manifest_scope": "95 files in the official release ZIP; not a complete git checkout",
+    "patch_sha256": null,
+    "license_sha256": "6bc095f110990099eaa73b177d11da62da1445d5cadc0930d0c5c03b43027f0b"
+  },
+  "tested_versions": [
+    "0.4.11",
+    "0.4.12",
+    "0.5.3",
+    "0.5.9"
+  ],
+  "native_update_not_version_locked": true,
+  "previous_source_reference": {
+    "repository": "https://github.com/panxxpan/Tela-H3-Studio",
     "commit": "c0290b8d8155a872e464a57e9b1ba56d2f5652b6",
     "source_tree_manifest_sha256": "e0509ea32c0952a062e29f71c41ac6ac7c8c5537d1ad4a041571dac6bbcbb4c2",
     "patch_sha256": null,
     "license_sha256": "ca1dcc2764f95cbc9260d8c773bd6a6abb0bea03bed6f7c8af6660eb33188ad9"
-  },
-  "tested_versions": [
-    "0.4.11",
-    "0.4.12"
-  ],
-  "native_update_not_version_locked": true
+  }
 }

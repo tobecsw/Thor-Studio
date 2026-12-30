@@ -8,12 +8,24 @@ MCowBQYDK2VwAyEA5ANoTyiDA9AtgS5+ANpNXzfegZsgnjEUdd+BXPuPcKY=
 -----END PUBLIC KEY-----
 """
 API = "/api/thor/engine"
+R3_VERSION = '0.6.1'
+R3_TAG = 'v0.6.1-r3'
+R3_ENGINE = '4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d' 
 def require(test, message):
     if not test:
         raise ValueError(message)
 def ver(s):
     require(isinstance(s,str) and re.fullmatch(r'[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}',s),'版本格式无效')
     return tuple(map(int,s.split('.')))
+def release_tag(version):
+    ver(version)
+    return R3_TAG if version == R3_VERSION else 'v'+version
+def release_version(tag):
+    # The qualified R3 release must be invisible to old numeric-only readers.
+    if tag == R3_TAG:return R3_VERSION
+    if isinstance(tag,str) and re.fullmatch(r'v[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}',tag) and tag != 'v'+R3_VERSION:
+        return tag[1:]
+    return None
 def sha(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def put(p,data):
@@ -77,7 +89,14 @@ class Channel:
         if p==self.base:return p
         require(p.is_relative_to(self.root) and p.name=='tela-native','版本路径不可信')
         m=signed((p.parents[1]/'release.json').read_bytes())
-        require(sha(p)==m['engine'],'引擎内容已改变');return p
+        require(sha(p)==m['engine'],'引擎内容已改变')
+        # R3 needs a compatible protected launcher; do not activate a signed binary
+        # with an older adapter that cannot enable the verified DRIVE pool ledger.
+        if m['version']==R3_VERSION:
+            require(m['engine']==R3_ENGINE,'R3引擎不匹配')
+            paired=Path(os.environ.get('THOR_TELA_LAUNCHER') or self.launch).resolve()
+            require(paired.is_file() and sha(paired) in ('582d191bb9728d51bdfa8f6d73899decb2faa5eedbcaac96a32cc08c8ec4251b','ac0af59df768b750c3842650d823ebcba0d693ac7d3c922e40d3b57d8339e65f'),'先手动更新Thor外置启动器，再安装配套Tela 0.6.1 R3')
+        return p
     def recover(self):
         journal=self.root/'pending'
         if journal.exists():
@@ -104,11 +123,12 @@ class Channel:
             upgrade=bool(m and ver(m['version'])>ver(self.version)),rollback=self.prev.is_file(),busy=self.mu.locked())
     def refresh(self):
         releases=json.loads(fetch('https://api.github.com/repos/tobecsw/Thor-Tela/releases?per_page=30',2*1024**2,12))
-        tags=[x['tag_name'][1:] for x in releases if not x.get('draft') and re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+',x.get('tag_name','')) and any(asset.get('name')=='thor-channel.json' for asset in x.get('assets',[]))]
+        tags=[release_version(x.get('tag_name')) for x in releases if not x.get('draft') and release_version(x.get('tag_name')) is not None and any(asset.get('name')=='thor-channel.json' for asset in x.get('assets',[]))]
         require(tags,'没有可用的签名版本')
         latest=max(tags,key=ver)
-        raw=fetch(BASE+'download/v'+latest+'/thor-channel.json',8191,15)
+        raw=fetch(BASE+'download/'+release_tag(latest)+'/thor-channel.json',8191,15)
         m=signed(raw);require(m['version']==latest,'发布标签不匹配')
+        if latest==R3_VERSION:require(m['engine']==R3_ENGINE,'R3引擎不匹配')
         if self.manifest:require(ver(m['version'])>=ver(self.manifest['version']),'拒绝旧发布清单')
         put(self.cache,raw);self.manifest=m
     def prepare(self,m):
@@ -118,7 +138,7 @@ class Channel:
         archive=self.root/(m['sha256']+'.tar.gz')
         if not archive.exists() or sha(archive)!=m['sha256']:
             self.update('download','正在下载已签名的 Thor 版本')
-            put(archive,fetch(BASE+'download/v'+v+'/Thor-Tela-v'+v+'-'+m['arch']+'.tar.gz',m['size'],90))
+            put(archive,fetch(BASE+'download/'+release_tag(v)+'/Thor-Tela-v'+v+'-'+m['arch']+'.tar.gz',m['size'],90))
         self.update('verify','正在校验签名、文件和版本')
         with tempfile.TemporaryDirectory(dir=self.root) as td:
             stage=Path(td)/'install';stage.mkdir()
@@ -182,7 +202,8 @@ def install(a,managed):
     from fastapi import Request,HTTPException
     if platform.machine() not in ('aarch64','arm64'):return
     root=Path(os.environ['THOR_STUDIO_STATE']).resolve()/'engine-channel'
-    launcher=os.environ.get('THOR_TELA_LAUNCHER') or str(Path(a.__file__).resolve().parents[1]/'bin'/'tela')
+    bridge=Path(a.__file__).resolve().parents[1]/'bin'/'tela'
+    launcher=str(bridge) if bridge.is_file() else os.environ.get('THOR_TELA_LAUNCHER') or str(bridge)
     c=Channel(a,root,os.environ['THOR_TELA_BINARY'],launcher)
     os.environ['THOR_TELA_BINARY']=str(c.current)
     managed.READ.add(API);managed.POST.add(API)

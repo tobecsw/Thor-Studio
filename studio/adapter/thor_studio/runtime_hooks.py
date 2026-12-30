@@ -260,6 +260,11 @@ def install_routes(a):
                     if q.is_file():
                         k=q.relative_to(staged);dest=root/k;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(q,dest)
                 for q in (root/"studio").rglob("*.py"):compile(q.read_bytes(),str(q),"exec")
+                # Native updates stage upstream source, not the existing external bridge.
+                # Preserve that executable in the isolated preflight without changing upstream files.
+                launcher=(a.ROOT_DIR/"bin"/"tela").resolve(strict=True)
+                if not launcher.is_file() or not os.access(launcher,os.X_OK):raise RuntimeError("Existing external Tela launcher unavailable")
+                (root/"bin").mkdir(exist_ok=True);shutil.copy2(launcher,root/"bin"/"tela")
                 (d/"state").mkdir()
                 env=os.environ.copy();env.update(THOR_STUDIO_STATE=str(d/"state"),PYTHONPATH=str(root)+os.pathsep+os.environ["PYTHONPATH"])
                 code="from thor_studio import runtime_hooks as h; h.before_import(); from studio import app as a; h.install_app(a); h.install_routes(a); h.check_native_integrity(a); print(a.STUDIO_VERSION)"

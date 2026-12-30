@@ -31,6 +31,10 @@ for p in adapter_root.rglob('*'):
 assert actual==expected,'External Studio adapter changed'
 for q in (a.runtime,a.models):assert q.is_dir(),q
 for q in (a.engine,a.ffprobe,a.gpu_lock,a.pipeline_lock):assert q.is_file(),q
+# The render-tested R3 binary requires its verified paired guarded launcher.
+r3=(a.engine.stat().st_size==47859552 and hashlib.sha256(a.engine.read_bytes()).hexdigest()=="4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d")
+if r3:
+ assert hashlib.sha256(a.tela_launcher.read_bytes()).hexdigest() in ('582d191bb9728d51bdfa8f6d73899decb2faa5eedbcaac96a32cc08c8ec4251b',"ac0af59df768b750c3842650d823ebcba0d693ac7d3c922e40d3b57d8339e65f"),"Update paired Thor-Tela launcher before selecting R3"
 assert a.gpu_lock!=a.pipeline_lock and a.state!=a.output
 for q in (a.state,a.output,a.staging):q.mkdir(parents=True,exist_ok=True)
 assert a.staging.is_relative_to(a.output) and a.staging!=a.output, 'Use output/.thor-staging within the same writable mount'
@@ -53,7 +57,8 @@ cfg=a.state/'studio_config.json'
 if cfg.exists():
  assert Path(json.loads(cfg.read_text())['models_dir']).resolve()==a.models,'Existing model root mismatch'
 else:
- cfg.write_text(json.dumps({'models_dir':str(a.models),'text_quant':'nvfp4','vram_policy':'auto','vram_budget_mode':'recommended','vram_budget_custom_gb':0,'auto_check_update':False,'comfyui_fallback':False,'mcp_lan_enabled':False},indent=2))
+ daily40=r3 and snapshot()['pool_gib']==45.0
+ cfg.write_text(json.dumps({'models_dir':str(a.models),'text_quant':'nvfp4','vram_policy':'auto','vram_budget_mode':'custom' if daily40 else 'recommended','vram_budget_custom_gb':40 if daily40 else 0,'auto_check_update':False,'comfyui_fallback':False,'mcp_lan_enabled':False},indent=2))
  cfg.chmod(0o600)
 env=os.environ.copy()
 env.update(THOR_CUDA_ROOT=str(a.runtime),THOR_STUDIO_MODELS=str(a.models),THOR_STUDIO_FOUNDATION=str(a.runtime),THOR_STUDIO_SPILL=str(spill),TELA_CACHE=str(a.cache),TELA_OUTPUT_DIR=str(a.output),TMPDIR=str(spill),THOR_STUDIO_BIND='127.0.0.1',THOR_STUDIO_PEERS='127.0.0.1',THOR_STUDIO_PORT=str(a.port),THOR_TELA_BINARY=str(a.engine),THOR_FFPROBE=str(a.ffprobe),THOR_GPU_LOCK=str(a.gpu_lock),THOR_PIPELINE_LOCK=str(a.pipeline_lock),THOR_STUDIO_STATE=str(a.state),THOR_OUTPUT_ROOT=str(a.output),THOR_STAGING_ROOT=str(a.staging),THOR_POOL_PAGES=str(a.pool_pages),TELA_THOR_NVFP4='1',PYTHONDONTWRITEBYTECODE='1')
