@@ -186,14 +186,62 @@ def install_x99_llm(a):
         model=payload.get("model")
         if not isinstance(model,str) or not model.strip():
             return response_error("Select an X99 model or local-resident")
+        # Studio supplies bounded inline JPEG/PNG/WebP reference data. No remote URLs or unknown modalities.
+        import base64, binascii, io
+        from PIL import Image
+        images=0; total=0
         for msg in payload.get("messages",[]):
             content=msg.get("content") if isinstance(msg,dict) else None
-            if isinstance(content,list) and any(not isinstance(part,dict) or part.get("type")!="text" for part in content):
-                return response_error("X99 resident local models are text-only; use a vision-capable provider for image/video analysis")
+            if not isinstance(content,list):continue
+            for part in content:
+                if not isinstance(part,dict):
+                    return response_error("Unsupported X99 content part")
+                if part.get("type")=="text":continue
+                if part.get("type")!="image_url" or not isinstance(part.get("image_url"),dict):
+                    return response_error("Only text and inline reference images are supported")
+                raw=part["image_url"].get("url")
+                if not isinstance(raw,str) or len(raw)>2796300:
+                    return response_error("Reference image exceeds 2 MiB or is invalid")
+                prefix,sep,encoded=raw.partition(",")
+                allowed={"data:image/jpeg;base64":"JPEG","data:image/png;base64":"PNG","data:image/webp;base64":"WEBP"}
+                if not sep or prefix not in allowed:
+                    return response_error("Only inline JPEG/PNG/WebP reference images are supported")
+                try:
+                    body=base64.b64decode(encoded,validate=True)
+                    with Image.open(io.BytesIO(body)) as im:
+                        if im.format!=allowed[prefix] or im.width*im.height>16777216 or max(im.size)>8192 or getattr(im,"n_frames",1)!=1:
+                            raise ValueError("Invalid reference image format/dimensions")
+                        im.verify()
+                except (ValueError,OSError,TypeError,binascii.Error,Image.DecompressionBombError):
+                    return response_error("Invalid or oversized reference image")
+                images+=1;total+=len(body)
+                if len(body)>2097152 or total>12582912 or images>11:
+                    return response_error("Reference image input exceeds safe limits")
         safe_headers={"Content-Type":"application/json"}
-        if model!=alias:safe_headers["X-X99-Resident-Only"]="1"
         with requests.Session() as s:
             s.trust_env=False
+            if images:
+                # Resolve alias only for this request. The gateway's canonical resident-only header
+                # atomically refuses a model switch; no Pico fallback, weight load or external transport.
+                try:
+                    h=s.get(base[:-3]+"/health",headers=safe_headers,timeout=5,allow_redirects=False)
+                    v=private_get(s,"/status")
+                    registry=private_get(s,"/models")
+                    if any(r.status_code!=200 for r in (h,v,registry)):raise ValueError("unavailable")
+                    h,v,registry=h.json(),v.json(),registry.json()
+                    active=h.get("model")
+                    vis=v.get("vision") or {}
+                    if not (isinstance(active,str) and active and h.get("status")=="ok" and h.get("loaded") is True and h.get("loading") is False and h.get("images") is True
+                        and v.get("model")==active and v.get("loaded") is True and v.get("loading") is False and v.get("asleep") is False
+                        and vis.get("enabled") is True and vis.get("available") is True and not vis.get("error")
+                        and any(isinstance(x,dict) and x.get("id")==active and x.get("images") is True and "image" in (x.get("architecture") or {}).get("input_modalities",[]) for x in registry.get("data",[]))
+                        and model in (alias,active)):
+                        raise ValueError("unknown, non-resident or unsupported vision")
+                except (requests.RequestException,ValueError,TypeError,AttributeError):
+                    return response_error("Current X99 resident model is not verified for vision; choose a supported resident model")
+                payload=dict(payload,model=active)
+                model=active
+            if model!=alias:safe_headers["X-X99-Resident-Only"]="1"
             return s.post(url,headers=safe_headers,json=payload,timeout=timeout,allow_redirects=False)
     def test(req):
         cfg=a.load_config()
