@@ -1,12 +1,21 @@
 # Thor-Studio
 
+**2026-12-31 最新配套源码 / Latest paired source:** 原生Studio 0.5.9 + Tela 0.6.3弹性双常驻，连续视频/生图、参考图、视觉帮写、统一内存监控。 [性能基线 / Benchmark](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md) · [原生常驻适配 / Native Serve](studio/native-residency/README.md). 本次只扩大已审核的本机服务可选配置；官方UI维持原样。 
 
-**R5 external adapter / 最新外置适配：** [R5 launcher source](https://github.com/tobecsw/Thor-Tela/releases/tag/adapter-v0.6.2-r5) + [Studio R5](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r5), [unchanged signed Tela engine R4](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). No new engine binary. See [R5 validation](R5-VALIDATION.json) and RELEASE.md.
-**公开发行配对 / Published release pair:** official Studio 0.5.9 + Thor-Tela 0.6.2 R4, native updater and signed manual engine channel verified. 本地另已验 Tela 0.6.3 R6，仅本机签名部署，非公开引擎发行。 [本适配器 / Adapter tag](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r4) · [配套引擎 / Paired engine](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). 原作者 Shawll (panxxpan) 与原免费声明、原生UI完整性及独立 tobecsw 标识保留。
+**公开发行 / Published tags:** [Studio 0.5.9 R6 telemetry/vision](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r6) · [R5](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r5) · [Tela 0.6.2 R4](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). 保留原作者 Shawll (panxxpan)、原免费声明、原生UI完整性和独立 tobecsw 标识。
 
-[补丁功能与验收清单 / Patch and regression manifest](https://github.com/tobecsw/Thor-H3/blob/main/PATCH-MANIFEST.md)
+## 版本演进 / Version evolution
 
-已有部署：先手动更新本外置适配与 Thor-Tela launcher，再在原「Tela 本体升级」检查签名包；Studio自身仍走上游手动更新。原0.5.3→0.5.9真实生产；原0.5.9→0.5.3原生回退/监督重启在隔离环境实际通过。旧版未更新外置适配的按钮不显示 R4；先完成一次手动外置适配和launcher更新，再按按钮。For an existing installation, update the external adapter/launcher first, then use the manual signed engine or native Studio update; do not bypass checks.
+| 日期 / Date | 版本 / Version or source | 主要进展 / Highlights |
+|---|---|---|
+| 2026-12-31 | [Elastic layer option](studio/native-residency/README.md) | 双50层常驻配套、连续生图 / Dual residency and stills |
+| 2026-12-31 | [Single-pass profile](https://github.com/tobecsw/Thor-Studio/commit/ce10bb9d6edbc42dcd6b4c7a0b341357dfce880c) | 常驻与默认单采、按需超分 / Single pass and optional upscaling |
+| 2026-12-31 | [Native Serve](https://github.com/tobecsw/Thor-Studio/commit/4fb84bd7dc185010b88d537c962d89009da5b5a6) | 跨任务主DiT常驻 / Managed DiT residency |
+| 2026-12-31 | [0.5.9 R6](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r6) | AI视觉提示及硬件监控 / Vision and telemetry |
+| 2026-12-30 | [0.5.9 R5/R4/R3](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r5) | 原生就绪、轻预览、签名配套 / Readiness and paired upgrade |
+| 2026-12-18 | [Signed manual update](https://github.com/tobecsw/Thor-Studio/commit/e202c9045c33dfd815dcfb52bc2b408880ec3309) | 签名升级与回退 / Signed upgrade and rollback |
+| 2026-12-13 | [v0.1.0](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.1.0) | 原生界面及7/7回归 / Native UI and regression |
+
 
 **极简维护 · 能力解锁 · 性能调优**
 **Minimal Maintenance · Capability Unlocking · Performance Tuning**

@@ -11,6 +11,8 @@ RuntimeDirectoryMode=0700
 UMask=0077
 Environment=THOR_RESIDENT_CONFIG=/etc/thor-resident/profile.json
 EnvironmentFile=/etc/thor-resident/environment
+# Optional, after exact signed engine/launcher qualification. Default off.
+# Environment=TELA_THOR_ELASTIC_TEXT_CACHE_MIB=2048
 WorkingDirectory=/opt/thor-studio/studio/adapter/thor_studio
 ExecStart=/usr/bin/python3 -B /opt/thor-studio/studio/adapter/thor_studio/serve_broker.py
 Restart=no
