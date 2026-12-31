@@ -15,12 +15,14 @@
   "thor_studio/managed.py": "1e13a3d0d67d2d7c31e41fdfdd93afe8f1b3bcc4a64b5eec171eb60233cde19a",
   "thor_studio/native-route-contract.json": "8daf33e4e137028df39bec8f18c06f50ac6b2a405e4e23b853d98b6303aa345b",
   "thor_studio/route_contract.py": "328c7ddc82be5f3ac211908006446a5b414e8e7d8debba09451830f813e36b21",
-  "thor_studio/runtime_hooks.py": "4396379b7e510c5b5aa8f89dc43d58f8edf15f5428c75d4a26b1b7ef11695176",
+  "thor_studio/runtime_hooks.py": "f7ae8b89d1779d000623b79aa833e1738b12e19dc2960ae84ce5dce7e90aa2ad",
   "thor_studio/supervisor.py": "4b3b7e3eaf4f6a62ec59d535f8cc398beecdfcb9dc70e5fb967a27c771347fb7",
   "thor_studio/verified_public_models.json": "793dca6229910ec73a02278de37c084c5812ee0f27a6fa0cee2bc78ce7561d5e",
   "thor_studio/engine_channel.py": "d6f1f3bd0e6a4fd3d2fea13dfd83d43a9fd6ca66b97a66be5a2515e9010bc408",
   "tests/test_resident_vision.py": "c8fc6174e6c56bd9d3fd51a869db43081bbd0ebd2426a8706cf1ae536016b2fc",
   "thor_studio/hardware_telemetry.py": "1d0e27803690d7c485fb16285c3a4afa9f2197363f361743e9fd8ebf46138338",
   "tests/test_hardware_telemetry.py": "3f3db5d5827cfb07fb5f5f9465f561d7afa21b037a10dedd830cee675856ec1e",
-  "tests/test_hardware_telemetry_ui.cjs": "adfab64fbd8db049ff1bc977950047dd0d60a209fc0320ac307cf27ec8760753"
+  "tests/test_hardware_telemetry_ui.cjs": "adfab64fbd8db049ff1bc977950047dd0d60a209fc0320ac307cf27ec8760753",
+  "thor_studio/task_diagnostics.py": "e1f491213bb535d4f031861c7b48e56fbc01f98a0cc94c836e7f564526380906",
+  "tests/test_task_diagnostics.py": "c4a35074bf93541eca4ede440b0115b1c33d35eb4ed8118e5a1c3013dc457951"
 }

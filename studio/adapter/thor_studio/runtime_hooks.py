@@ -278,6 +278,8 @@ def install_app(a):
     wrap(a,"load_config",config)
     wrap(a,"save_config",lambda fn,cfg:fn(m.config(cfg)))
     install_x99_llm(a)
+    from thor_studio import task_diagnostics
+    task_diagnostics.install(a)
     def annotate(g):
         cc=int(g.get("gpu_cc") or 0)
         g.update(is_blackwell=cc==110 or cc>=120,hardware_capabilities=capabilities(cc),recommended_precision=capabilities(cc)["recommended_dit_precision"])
