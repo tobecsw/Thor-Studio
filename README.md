@@ -8,14 +8,16 @@
 
 | 日期 / Date | 版本 / Version or source | 主要进展 / Highlights |
 |---|---|---|
-| 2026-12-31 | [Elastic layer option](studio/native-residency/README.md) | 双50层常驻配套、连续生图 / Dual residency and stills |
+| 2026-12-31 | [Elastic layer option](studio/native-residency/README.md) | 双50层常驻配套、连续生图 / Dual residency and stills · [本次实测 / Measured](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md) |
 | 2026-12-31 | [Single-pass profile](https://github.com/tobecsw/Thor-Studio/commit/ce10bb9d6edbc42dcd6b4c7a0b341357dfce880c) | 常驻与默认单采、按需超分 / Single pass and optional upscaling |
 | 2026-12-31 | [Native Serve](https://github.com/tobecsw/Thor-Studio/commit/4fb84bd7dc185010b88d537c962d89009da5b5a6) | 跨任务主DiT常驻 / Managed DiT residency |
-| 2026-12-31 | [0.5.9 R6](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r6) | AI视觉提示及硬件监控 / Vision and telemetry |
+| 2026-12-31 | [0.5.9 R6](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r6) | AI视觉提示及硬件监控 / Vision and telemetry · 视觉帮写17项检查、实机11.606 s（非成片） / vision writing checks and latency |
 | 2026-12-30 | [0.5.9 R5/R4/R3](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r5) | 原生就绪、轻预览、签名配套 / Readiness and paired upgrade |
 | 2026-12-18 | [Signed manual update](https://github.com/tobecsw/Thor-Studio/commit/e202c9045c33dfd815dcfb52bc2b408880ec3309) | 签名升级与回退 / Signed upgrade and rollback |
 | 2026-12-13 | [v0.1.0](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.1.0) | 原生界面及7/7回归 / Native UI and regression |
 
+
+维护记录格式 / Update-record format: 日期 · 版本或提交链接 · 修改内容 · 实测性能（仅有实测时，链接唯一基线）。 / Date · version/commit · changes · measured performance when available (link the single benchmark).
 
 **极简维护 · 能力解锁 · 性能调优**
 **Minimal Maintenance · Capability Unlocking · Performance Tuning**
