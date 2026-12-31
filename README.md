@@ -1,8 +1,11 @@
 # Thor-Studio
 
+**[下载正式发行 / Download Tela 0.6.3 R6](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6)** ? [ARM64 SM110a package](https://github.com/tobecsw/Thor-Tela/releases/download/v0.6.3-r6/Thor-Tela-v0.6.3-linux-aarch64-sm110a.tar.gz) ? [安装指南 / Setup](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md) ? [源码构建 / Source build](https://github.com/tobecsw/Thor-Tela/blob/main/ELASTIC-RESIDENCY.md). [Exact paired adapter source](https://github.com/tobecsw/Thor-Studio/tree/70a803d4658724a6fcd812c9565befde98189a31).
+
+
 **2026-12-31 最新配套源码 / Latest paired source:** 原生Studio 0.5.9 + Tela 0.6.3弹性双常驻，连续视频/生图、参考图、视觉帮写、统一内存监控。 [性能基线 / Benchmark](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md) · [原生常驻适配 / Native Serve](studio/native-residency/README.md). 本次只扩大已审核的本机服务可选配置；官方UI维持原样。 
 
-**公开发行 / Published tags:** [Studio 0.5.9 R6 telemetry/vision](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r6) · [R5](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r5) · [Tela 0.6.2 R4](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). 保留原作者 Shawll (panxxpan)、原免费声明、原生UI完整性和独立 tobecsw 标识。
+**Published pairing:** [Tela 0.6.3 R6](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) ? [Studio 0.5.9 matched source](https://github.com/tobecsw/Thor-Studio/tree/70a803d4658724a6fcd812c9565befde98189a31) ? [historical Studio R6](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r6). 保留上游作者 Shawll (panxxpan) 与原生界面。
 
 
 **官方 AWQ 新里程碑 / Official NVFP4 AWQ verified (2026-12-31):** 原生55.270秒热成片（768×448/124f/8步/立体声），主DiT与文本各50层常驻。/ 55.270 s warm video, full dual 50-layer residency. [性能基线 / Benchmark](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-nvfp4-awq--%E5%AE%98%E6%96%B9-awq-%E5%AE%9E%E6%9C%BA%E9%AA%8C%E6%94%B6) · [官方下载 / Model sources](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md#%E6%8E%A8%E8%8D%90%E6%9D%83%E9%87%8D--recommended-model-assets).
@@ -11,6 +14,7 @@
 
 | 日期 / Date | 版本 / Version or source | 主要进展 / Highlights |
 |---|---|---|
+| 2026-12-31 | [Tela 0.6.3 R6 signed release](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) | 正式签名发行、预编译 SM110a、配套更新与回退 / Signed prebuilt engine and paired update/rollback |
 | 2026-12-31 | [官方AWQ验收 / Official AWQ](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-nvfp4-awq--%E5%AE%98%E6%96%B9-awq-%E5%AE%9E%E6%9C%BA%E9%AA%8C%E6%94%B6) | 独立原生配套资格 / Isolated native profile qualification · 55.270 s warm |
 | 2026-12-31 | [Elastic layer option](studio/native-residency/README.md) | 双50层常驻配套、连续生图 / Dual residency and stills · [本次实测 / Measured](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md) |
 | 2026-12-31 | [Single-pass profile](https://github.com/tobecsw/Thor-Studio/commit/ce10bb9d6edbc42dcd6b4c7a0b341357dfce880c) | 常驻与默认单采、按需超分 / Single pass and optional upscaling |
@@ -95,7 +99,7 @@ Native Studio 0.5.9 used the latest `tela:` line to summarize child failure, so 
 
 ## Optional native Serve continuous residency (source-only)
 
-The [native residency external adapter](studio/native-residency/README.md) records the guarded local Tela 0.6.3 acceptance, exact reference mapping, original CLI fallback (including chained upscalers), explicit Pico/Media drain, and source-only installation boundaries. It includes portable source and synthetic CPU/HTTP tests; the private qualified engine, weights, credentials, and machine profile are not distributed. Existing public engine releases remain unchanged.
+The [native residency external adapter](studio/native-residency/README.md) records the guarded local Tela 0.6.3 acceptance, exact reference mapping, original CLI fallback (including chained upscalers), explicit Pico/Media drain, and source-only installation boundaries. It includes portable source and synthetic CPU/HTTP tests; the [public signed R6 engine](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) is available separately; model files and root-owned profiles use the installation guide.
 
 ### Minimal upstream latent-upscale mapping (source-only)
 

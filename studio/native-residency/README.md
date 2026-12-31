@@ -1,6 +1,6 @@
 # Optional native Serve residency (external Thor Studio adapter)
 
-This source-only reference implements the independently qualified native Serve path for a manually qualified Tela 0.6.3 SM110a installation. It does not ship an engine, model, key, or a machine's configuration. It does not enable Serve automatically in the older public R3/R4 launcher. A compatible signed engine and paired external launcher must be qualified by the operator first.
+This external adapter implements the native Serve path for [signed Tela 0.6.3 R6](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) SM110a. Use the matching public launcher and explicit root-owned qualification profile. The source tree contains the integration and synthetic tests; download the signed engine separately.
 
 **日常快速生成 / Recommended daily workflow:** 默认单次采样，不开超分、不启用二次采样；有确切输出分辨率或细节需求时按需开启对应功能。 For everyday fast generation, use a single sampling pass by default, with pixel upscaling and second-pass sampling disabled; enable either only when needed. This is a workflow recommendation, not a change to existing installation settings.
 
@@ -32,7 +32,7 @@ One separately qualified signed Tela 0.6.3 SM110a installation, original 45 GiB 
 
 The first two stages held 22.91 GiB of the GPU pool; the still held about 23.34 GiB; the return video held 22.91 GiB. All four products were actually verified by the launcher. Direct graceful stop after queue/lease drain took 0.524 s with 23,040/23,040 two-MiB pages returned, no swap or leftover session spill. An independent sampling window after the first stage recorded minimum ordinary RAM 4005 MiB and maximum temperature 71.125 C; those are not falsely attributed to the full four-stage run. Initial integration attempts exposed artifact-download namespace collision and an isolated fixture lifecycle-boundary rejection; both were stopped without replay and corrected before the four-stage successful validation.
 
-These are local hardware observations, not a public engine release or a guarantee of every possible model/ref/geometry combination. The older one-shot path, original guard targets, and the previous qualified rollback remain required.
+These are the hardware observations underlying the signed R6 release; preserve the tested profile and validate new combinations on the target. The older one-shot path, original guard targets, and the previous qualified rollback remain required.
 
 
 ### Upstream latent upscaling (external mapping, no engine source change)
