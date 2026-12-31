@@ -15,6 +15,8 @@
 
 ## 先看这里 / Start here
 
+**日常快速生成 / Recommended daily workflow:** 默认单次采样，不开超分、不启用二次采样；有确切输出分辨率或细节需求时按需开启对应功能。 For everyday fast generation, use a single sampling pass by default, with pixel upscaling and second-pass sampling disabled; enable either only when needed. This is a workflow recommendation, not a change to existing installation settings.
+
 第三层：用户使用界面。复用 panxxpan/Tela-H3-Studio 的原生导演台、工作流及更新机制，通过外置桥接调用 Thor-Tela，不重新开发推理引擎。
 
 Layer 3 — user interface. Reuses panxxpan/Tela-H3-Studio's native director UI, workflows and updater, connecting to Thor-Tela via an external bridge rather than building another inference engine.
@@ -83,3 +85,5 @@ The [native residency external adapter](studio/native-residency/README.md) recor
 ### Minimal upstream latent-upscale mapping (source-only)
 
 The existing external native Serve adapter now maps eligible upstream latent-upscale options losslessly, including split/refine/upscale-only, and verifies output geometry independently. The original upstream pixel stage remains separate and may unload the main model. No engine code or binary upgrade is included. See the [validation and fallback boundaries](studio/native-residency/README.md#upstream-latent-upscaling-external-mapping-no-engine-source-change). The existing tags/releases are unchanged.
+
+Latest source-only stability update: [default single-pass native mapping and guarded recovery](studio/native-residency/README.md#default-single-pass-native-mapping-and-guarded-recovery-source-only). No new engine binary or release tag.

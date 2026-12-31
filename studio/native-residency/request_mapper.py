@@ -186,7 +186,7 @@ def map_render(cmd,models,output_root,body_limit_bytes=8*1024*1024):
   need(asset(one('checkpoint',''),models,'diffusion_models',CHECKPOINT)==CHECKPOINT)
   if one('models'):need(Path(one('models')).resolve(strict=True)==models)
   need(asset(one('text-encoder',''),models,'text_encoders',TEXT)==TEXT)
-  quant=opts.get('quant',[]);need(len(quant)==len(QUANT) and set(quant)==set(QUANT) and one('device','0')=='0' and one('vram-budget','').lower()=='40gb' and one('cuda-graph','')=='on' and one('preload-codecs','off')=='off')
+  quant=opts.get('quant',[]);need(len(quant)==len(QUANT) and set(quant)==set(QUANT) and one('device','0')=='0' and one('vram-budget','').lower()=='40gb' and one('cuda-graph','') in ('on','auto') and one('preload-codecs','off')=='off')
   need(one('image-vae','auto')=='auto') # tested signed FL2VA profile
   # Exact startup profile: optional denied HTTP flags are included, never passed via HTTP.
   # Studio emits dit first, explicit VAE paths before VAE quant, then independent attention/text groups.
@@ -198,7 +198,7 @@ def map_render(cmd,models,output_root,body_limit_bytes=8*1024*1024):
     if k in ('video-vae','video-vae-decode'):need(next(i for i,(name,_) in enumerate(ordered) if name==k)<dec_index)
     name=asset(one(k),models,'vae')
     startup.append([k,name])
-  startup += [['quant','vae-video-dec=int8'],['quant','attn=fp8'],['quant','text=nvfp4'],['device','0'],['vram-budget','40gb'],['cuda-graph','on'],['preload-codecs','off'],['image-vae','auto'],['offline','on']]
+  startup += [['quant','vae-video-dec=int8'],['quant','attn=fp8'],['quant','text=nvfp4'],['device','0'],['vram-budget','40gb'],['cuda-graph',one('cuda-graph')],['preload-codecs','off'],['image-vae','auto'],['offline','on']]
   for k in ('gpu-limit','qkv-chunk','refiner-residency'):
    if one(k):startup.append([k,one(k)])
   profile={'engine':ENGINE,'startup':startup}

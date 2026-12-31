@@ -2,6 +2,9 @@
   from thor_studio import serve_ipc
   if serve_ipc.SOCK.exists():
    resident_cmd=cmd.copy()
+   # Only after the original launcher validates the exact configured spill root.
+   if '--spill-dir' in resident_cmd:
+    ii=resident_cmd.index('--spill-dir');del resident_cmd[ii:ii+2]
    if not model_job:
     fd,n=tempfile.mkstemp(prefix='thor-render-',suffix=final.suffix,dir=jobstage);os.close(fd);tmp=Path(n);tmp.unlink();setflag(resident_cmd,'-o',str(tmp))
    try:resident=serve_ipc.invoke({'op':'render','argv':resident_cmd,'engine':str(engine)},cancelled=lambda:cancel)
@@ -13,7 +16,7 @@
     streams=probe(ff,tmp).get('streams',[])
     v=next((s for s in streams if s.get('codec_type')=='video'),None)
     from thor_studio.request_mapper import resident_output_size
-    wanted=resident_output_size(cmd,Path(os.environ['THOR_STUDIO_MODELS']))
+    wanted=resident_output_size(resident_cmd,Path(os.environ['THOR_STUDIO_MODELS']))
     if resident.get('output_size') != wanted or v is None or f"{v.get('width')}x{v.get('height')}"!=wanted or frames(ff,tmp)!=expected:raise RuntimeError('Resident media dimensions/frame count mismatch')
     if expected>1 and value(cmd,'--pix-fmt') and v.get('pix_fmt')!=value(cmd,'--pix-fmt'):raise RuntimeError('Resident video pixel format mismatch')
     audio=[s for s in streams if s.get('codec_type')=='audio']
@@ -31,3 +34,15 @@
    if tmp and tmp.exists():raise RuntimeError('Unexpected staged output; original render not replayed')
    tmp=None
    print('Thor media: '+str(resident.get('reason','safe original path'))[:160],flush=True)
+
+
+# Original fallback CLI path (integration points; preserve the original double locks):
+# Before anything else, reject an unqualified --spill-dir: Spill outside managed stage.
+# Existing qualified DATA host-cap path: begin_owned_spill(root) creates a private
+# per-invocation lease; preserve identity; pass it as native --spill-dir/TMPDIR/TELA_SPILL_DIR.
+# Initial admission: managed_temperature_status(limit=75000).
+# During execution: managed_temperature_status() (80,000mC runtime).
+# In original finally, finish/wait exact child group first while holding both locks;
+# reap_owned_spill(lease, identity, child) only reclaims proved child-owned native
+# temp shards after full pool return, never prior/unknown files. If false or OSError,
+# retain the lease, report it, and let original future admission reject.

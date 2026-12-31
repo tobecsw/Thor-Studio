@@ -67,11 +67,24 @@ def body_cap(available_kib,minimum_kib=2500*1024):
  if type(available_kib) is not int or type(minimum_kib) is not int or minimum_kib<2500*1024:raise ValueError('host guard input')
  if available_kib<3500*1024:return 0
  return min(BODY_LIMIT,max(0,(available_kib-minimum_kib-512*1024)*1024//8))
+class ThermalReadError(RuntimeError):pass
+def thermal_guard_detail(temps,stamp=None,read_error=None):
+ reasons=[]
+ for k in ('cpu','gpu','tj'):
+  vv=temps.get(k,[])
+  if not vv:reasons.append('missing '+k)
+  elif any(type(v) is not int or not -30000<=v<80000 for v in vv):reasons.append('threshold/range '+k)
+ if read_error:reasons.insert(0,read_error)
+ if not reasons:return None
+ return 'thermal protection '+','.join(reasons)+' mC cpu='+str(temps.get('cpu',[]))+' gpu='+str(temps.get('gpu',[]))+' tj='+str(temps.get('tj',[]))+' mono='+str(round(time.monotonic() if stamp is None else stamp,3))
 def snapshot(owned=False,low=0,minimum=2500*1024):
  pid=os.getpid();before=lock_snapshot(LOCKS);m=mem();temps={k:[] for k in ('cpu','gpu','tj')}
  for p in P('/sys/class/thermal').glob('thermal_zone*/temp'):
-  k=(p.parent/'type').read_text().strip().removesuffix('-thermal')
-  if k in temps:temps[k].append(int(p.read_text()))
+  try:
+   k=(p.parent/'type').read_text().strip().removesuffix('-thermal')
+   if k in temps:temps[k].append(int(p.read_text()))
+  except (OSError,ValueError) as ex:
+   raise ThermalReadError(thermal_guard_detail(temps,read_error=p.parent.name+' '+type(ex).__name__)) from ex
  h=getjson(8081,'/health');q=getjson(8902,'/api/queue')
  own=own_lock_proof(before,lock_snapshot(LOCKS),pid,pid_start(pid),pid_start(pid))
  media=(h.get('status')!='ok' or h.get('queued')!=0 or h.get('external_tasks')!=[] or h.get('current') not in ((None,'tela-external') if owned and own else (None,)))
@@ -102,7 +115,7 @@ def stream_artifact(path,out,key):
  finally:conn.close()
 class Broker:
  def __init__(self):
-  self.mu=threading.RLock();self.serial=threading.Lock();self.enabled=False;self.draining=False;self.active=False;self.uncertain=False;self.fault=None;self.last_failure=None;self.held=contextlib.ExitStack();self.ch=None;self.identity=None;self.profile=None;self.peer=None;self.work=None;self.work_identity=None;self.key=None;self.keyfile=RUN/'native.key';self.low=0;self.minimum=2500*1024;self.stop_ev=threading.Event()
+  self.mu=threading.RLock();self.serial=threading.Lock();self.enabled=False;self.draining=False;self.active=False;self.uncertain=False;self.fault=None;self.last_failure=None;self.guard_detail=None;self.held=contextlib.ExitStack();self.ch=None;self.identity=None;self.profile=None;self.peer=None;self.work=None;self.work_identity=None;self.key=None;self.keyfile=RUN/'native.key';self.low=0;self.minimum=2500*1024;self.stop_ev=threading.Event()
  def state(self):
   with self.mu:
    alive=exact_child(self.ch,self.identity)
@@ -120,7 +133,7 @@ class Broker:
    try:s=snapshot()
    except Exception:return {'ok':False,'reason':'guard status unavailable'}
    if not s['studio_empty'] or not s['studio_known'] or s['real_media_busy'] or s['pico_running'] or s['data_free']<8*1024**3 or s['hd_free']<6*1024**3 or s['pages_free']!=23040 or s['rsvd']!=0 or s['swap']!=0 or s['ram_mib']<3500 or any(not v or max(v)>=75000 for v in s['temps'].values()):return {'ok':False,'reason':'Pico/Studio/guard not idle'}
-   self.enabled=True;write_mode('open')
+   self.enabled=True;self.guard_detail=None;write_mode('open')
    return {'ok':True,'reason':'Media armed'}
  def release(self,emergency=False):
   # Caller holds serial; no new admission. Normal release only native queue idle, local lease idle.
@@ -315,6 +328,7 @@ class Broker:
   except Exception as exc:
    if sent:
     detail=phase+':'+type(exc).__name__
+    if self.guard_detail:detail+='; '+self.guard_detail
     with self.mu:self.uncertain=not completed;self.enabled=False;self.fault='native_outcome_unproved';self.last_failure=detail
     # A complete downloaded artifact belongs to this exact native job. Preserve it for original launcher ffprobe,
     # but close residence and stop own process safely if cleanup/health wasn't proved. Never resubmit.
@@ -334,12 +348,17 @@ class Broker:
    if not self.ch:
     guard_since=None
     continue
+   s=None
    try:
     s=snapshot(True,self.low,self.minimum);self.low=s['low_count']
     if self.fault or not guarded_sample(s) or not s['studio_known'] or not exact_child(self.ch,self.identity) or self.peer and (pid_start(self.peer[0])!=self.peer[1] or not proc_studio(self.peer[0])):raise RuntimeError('guard')
     guard_since=None
-   except Exception:
+   except Exception as ex:
     with self.mu:
+     note=str(ex) if isinstance(ex,ThermalReadError) else thermal_guard_detail(s['temps']) if s is not None else None
+     if note and self.guard_detail is None:
+      self.guard_detail=note;self.last_failure=note
+      print('Thor guard: '+note+' epoch='+str(round(time.time(),3)),flush=True)
      self.fault=self.fault or 'resource_guard';self.enabled=False
      if guard_since is None:guard_since=time.monotonic()
     # Original guard semantics: signal only the exact managed native process.
@@ -351,7 +370,7 @@ class Broker:
       with self.mu:
        note=self.fault
        self.release(emergency=True)
-       self.last_failure=note;self.fault=None;self.uncertain=False;self.enabled=False
+       self.last_failure=self.guard_detail or note;self.guard_detail=None;self.fault=None;self.uncertain=False;self.enabled=False
        if not self.draining:write_mode('open')
      except Exception:
       self.fault='release_unproved'
