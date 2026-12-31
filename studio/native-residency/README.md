@@ -51,3 +51,8 @@ The local application runtime thermal limit is 80 °C; initial admission and man
 ### Optional elastic text weights (Tela 0.6.3)
 
 The qualified native service can pass the audited `TELA_THOR_ELASTIC_TEXT_CACHE_MIB` setting to the original engine. Source default remains off. Install only a matching, independently qualified signed engine and launcher; set the root-owned service ceiling explicitly (2048 MiB conservative tested starting point, up to 16384 MiB on the validated hardware). Preserve startup, thermal, host RAM, disk, pool, and lock guards; use direct native drain before any engine/profile switch. [Replay and configuration](https://github.com/tobecsw/Thor-Tela/blob/main/ELASTIC-RESIDENCY.md) · [Measured video and continuous stills](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md). No local engine identity is bundled.
+
+
+### Official AWQ qualification (2026-12-31)
+
+A separately qualified native 0.6.3 SM110a profile using the official Comfy-Org NVFP4 AWQ file completed two 768×448/124-frame/8-step stereo videos, same native process, independent new prompts. Warm end-to-end 55.270 s, text 0.81 s, 50/50 text layers reused and 50/50 DiT resident. Use the audited root-owned qualification configuration to select the exact verified encoder identity. The isolated mixed-storage test used a scoped read-only source and writable temporary packed-cache lease; normal production storage guards and existing saved model settings are unchanged. [Benchmark](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md) · [Official assets](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md#%E6%8E%A8%E8%8D%90%E6%9D%83%E9%87%8D--recommended-model-assets).

@@ -4,10 +4,14 @@
 
 **公开发行 / Published tags:** [Studio 0.5.9 R6 telemetry/vision](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r6) · [R5](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r5) · [Tela 0.6.2 R4](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). 保留原作者 Shawll (panxxpan)、原免费声明、原生UI完整性和独立 tobecsw 标识。
 
+
+**官方 AWQ 新里程碑 / Official NVFP4 AWQ verified (2026-12-31):** 原生55.270秒热成片（768×448/124f/8步/立体声），主DiT与文本各50层常驻。/ 55.270 s warm video, full dual 50-layer residency. [性能基线 / Benchmark](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-nvfp4-awq--%E5%AE%98%E6%96%B9-awq-%E5%AE%9E%E6%9C%BA%E9%AA%8C%E6%94%B6) · [官方下载 / Model sources](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md#%E6%8E%A8%E8%8D%90%E6%9D%83%E9%87%8D--recommended-model-assets).
+
 ## 版本演进 / Version evolution
 
 | 日期 / Date | 版本 / Version or source | 主要进展 / Highlights |
 |---|---|---|
+| 2026-12-31 | [官方AWQ验收 / Official AWQ](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-nvfp4-awq--%E5%AE%98%E6%96%B9-awq-%E5%AE%9E%E6%9C%BA%E9%AA%8C%E6%94%B6) | 独立原生配套资格 / Isolated native profile qualification · 55.270 s warm |
 | 2026-12-31 | [Elastic layer option](studio/native-residency/README.md) | 双50层常驻配套、连续生图 / Dual residency and stills · [本次实测 / Measured](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md) |
 | 2026-12-31 | [Single-pass profile](https://github.com/tobecsw/Thor-Studio/commit/ce10bb9d6edbc42dcd6b4c7a0b341357dfce880c) | 常驻与默认单采、按需超分 / Single pass and optional upscaling |
 | 2026-12-31 | [Native Serve](https://github.com/tobecsw/Thor-Studio/commit/4fb84bd7dc185010b88d537c962d89009da5b5a6) | 跨任务主DiT常驻 / Managed DiT residency |
