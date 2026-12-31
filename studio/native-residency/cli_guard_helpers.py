@@ -48,7 +48,7 @@ def reap_owned_spill(path,identity,child,read_mem=mem,delay=time.sleep,group_pro
   d.rmdir()
  path.rmdir()
  return True
-def managed_temperature_status(root=Path('/sys/class/thermal'),limit=80000):
+def managed_temperature_status(root=Path('/sys/class/thermal'),limit=85000):
  required={'tj-thermal','cpu-thermal','gpu-thermal'};values={k:[] for k in sorted(required)}
  reason='';sensor='';sample=time.monotonic()
  try:

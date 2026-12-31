@@ -41,7 +41,7 @@
 # Existing qualified DATA host-cap path: begin_owned_spill(root) creates a private
 # per-invocation lease; preserve identity; pass it as native --spill-dir/TMPDIR/TELA_SPILL_DIR.
 # Initial admission: managed_temperature_status(limit=75000).
-# During execution: managed_temperature_status() (80,000mC runtime).
+# During execution: managed_temperature_status() (85,000mC runtime).
 # In original finally, finish/wait exact child group first while holding both locks;
 # reap_owned_spill(lease, identity, child) only reclaims proved child-owned native
 # temp shards after full pool return, never prior/unknown files. If false or OSError,

@@ -73,7 +73,7 @@ def thermal_guard_detail(temps,stamp=None,read_error=None):
  for k in ('cpu','gpu','tj'):
   vv=temps.get(k,[])
   if not vv:reasons.append('missing '+k)
-  elif any(type(v) is not int or not -30000<=v<80000 for v in vv):reasons.append('threshold/range '+k)
+  elif any(type(v) is not int or not -30000<=v<85000 for v in vv):reasons.append('threshold/range '+k)
  if read_error:reasons.insert(0,read_error)
  if not reasons:return None
  return 'thermal protection '+','.join(reasons)+' mC cpu='+str(temps.get('cpu',[]))+' gpu='+str(temps.get('gpu',[]))+' tj='+str(temps.get('tj',[]))+' mono='+str(round(time.monotonic() if stamp is None else stamp,3))

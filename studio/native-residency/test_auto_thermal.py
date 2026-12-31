@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory(dir='/run') as td:
  for i,k in enumerate(('tj-thermal','cpu-thermal','gpu-thermal')):
   z=root/f'thermal_zone{i}';z.mkdir();(z/'type').write_text(k);(z/'temp').write_text('44000')
  ok,x=sample(root);ck(ok and x['milli_c']['gpu-thermal']==[44000] and x['epoch_s']>0 and x['monotonic_s']>0)
- z=root/'thermal_zone2'/'temp';z.write_text('75000');ok,x=sample(root);ck(ok);ok,x=sample(root,limit=75000);ck(not ok and x['reason']=='threshold >=75000mC');z.write_text('80000');ok,x=sample(root);ck(not ok and x['reason']=='threshold >=80000mC' and x['milli_c']['gpu-thermal']==[80000])
+ z=root/'thermal_zone2'/'temp';z.write_text('75000');ok,x=sample(root);ck(ok);ok,x=sample(root,limit=75000);ck(not ok and x['reason']=='threshold >=75000mC');z.write_text('80000');ok,x=sample(root);ck(ok);z.write_text('84999');ok,x=sample(root);ck(ok);z.write_text('85000');ok,x=sample(root);ck(not ok and x['reason']=='threshold >=85000mC' and x['milli_c']['gpu-thermal']==[85000])
  z.write_text('bad');ok,x=sample(root);ck(not ok and 'ValueError' in x['reason'])
  z.unlink();ok,x=sample(root);ck(not ok and 'missing gpu' in x['reason'])
 print(json.dumps({'checks':n,'native_started':False}))
