@@ -1,0 +1,4 @@
+        from thor_studio import serve_ipc
+        with serve_ipc.admission(request.method,path) as allowed:
+            if not allowed:return JSONResponse({"detail":"Media is draining or Pico is selected; generation not admitted. Stop Pico manually and select Media."},409)
+            return await call_next(request)

@@ -1,0 +1,31 @@
+  # Optional explicit Media residency; original validated argv and output staging are preserved.
+  from thor_studio import serve_ipc
+  if serve_ipc.SOCK.exists():
+   resident_cmd=cmd.copy()
+   if not model_job:
+    fd,n=tempfile.mkstemp(prefix='thor-render-',suffix=final.suffix,dir=jobstage);os.close(fd);tmp=Path(n);tmp.unlink();setflag(resident_cmd,'-o',str(tmp))
+   try:resident=serve_ipc.invoke({'op':'render','argv':resident_cmd,'engine':str(engine)},cancelled=lambda:cancel)
+   except serve_ipc.Cancelled:return 143
+   except (OSError,ValueError,EOFError):raise RuntimeError('Media broker unavailable/response uncertain; no automatic replay')
+   if cancel:return 143
+   if resident.get('kind')=='ok':
+    if model_job or not tmp.is_file() or not tmp.stat().st_size:raise RuntimeError('Resident output missing')
+    streams=probe(ff,tmp).get('streams',[])
+    v=next((s for s in streams if s.get('codec_type')=='video'),None)
+    if v is None or f"{v.get('width')}x{v.get('height')}"!=value(cmd,'--size') or frames(ff,tmp)!=expected:raise RuntimeError('Resident media dimensions/frame count mismatch')
+    if expected>1 and value(cmd,'--pix-fmt') and v.get('pix_fmt')!=value(cmd,'--pix-fmt'):raise RuntimeError('Resident video pixel format mismatch')
+    audio=[s for s in streams if s.get('codec_type')=='audio']
+    if value(cmd,'--audio')=='generate' and (len(audio)!=1 or audio[0].get('channels')!=2):raise RuntimeError('Resident audio mismatch')
+    if value(cmd,'--audio')=='none' and audio:raise RuntimeError('Resident audio mismatch')
+    if expected==1 and final.suffix.lower()=='.png' and v.get('codec_name')!='png':raise RuntimeError('Resident image format mismatch')
+    os.link(tmp,final);tmp.unlink();tmp=None
+    if os.environ.get('THOR_LIFECYCLE_MODULE'):
+     sys.path.insert(0,os.environ['THOR_LIFECYCLE_MODULE'])
+     from product_lifecycle import Lifecycle
+     logical=Path(os.environ.get('THOR_LOGICAL_OUTPUT_ROOT',str(out)))/final.relative_to(out);Lifecycle().record([str(logical)])
+    print('Thor guard: output verified; managed native process remains resident' if resident.get('resident') is True else 'Thor guard: output verified; native residency unproved, safe stop pending',flush=True)
+    return 0
+   if resident.get('kind')!='fallback':raise RuntimeError('Media resident guard: '+str(resident.get('reason','unknown'))[:160])
+   if tmp and tmp.exists():raise RuntimeError('Unexpected staged output; original render not replayed')
+   tmp=None
+   print('Thor media: '+str(resident.get('reason','safe original path'))[:160],flush=True)

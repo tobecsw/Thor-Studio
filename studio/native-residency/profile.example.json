@@ -1,0 +1,19 @@
+{
+  "engine_sha": "REPLACE_WITH_OPERATOR_QUALIFIED_SIGNED_SHA256",
+  "checkpoint": "qualified-model.safetensors",
+  "text_encoder": "qualified-text.safetensors",
+  "release_dir": "qualified-release-directory",
+  "engine_root": "/srv/thor/engine-channel",
+  "launcher": "/srv/thor/studio/bin/tela",
+  "studio_root": "/srv/thor/studio",
+  "runtime_dir": "/run/thor-tela-resident",
+  "data_volume": "/srv/thor/data",
+  "output_volume": "/srv/thor/output",
+  "spill_dir": "/srv/thor/data/protected-spill",
+  "work_root": "/srv/thor/data/resident-sessions",
+  "gpu_lock": "/srv/thor/run/gpu.lock",
+  "pipeline_lock": "/srv/thor/run/pipeline.lock",
+  "uid": 1000,
+  "studio_service": "thor-h3-studio.service",
+  "broker_service": "thor-tela-resident.service"
+}

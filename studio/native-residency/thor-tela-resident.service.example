@@ -1,0 +1,24 @@
+# Reference only: qualify paths, UID, groups, engine and launcher before installation.
+[Unit]
+Description=Optional qualified Tela Serve resident bridge
+After=thor-h3-studio.service
+[Service]
+Type=simple
+User=thor-media
+Group=thor-media
+RuntimeDirectory=thor-tela-resident
+RuntimeDirectoryMode=0700
+UMask=0077
+Environment=THOR_RESIDENT_CONFIG=/etc/thor-resident/profile.json
+EnvironmentFile=/etc/thor-resident/environment
+WorkingDirectory=/opt/thor-studio/studio/adapter/thor_studio
+ExecStart=/usr/bin/python3 -B /opt/thor-studio/studio/adapter/thor_studio/serve_broker.py
+Restart=no
+KillMode=control-group
+TimeoutStopSec=45
+MemoryMax=7G
+MemorySwapMax=0
+OOMPolicy=kill
+NoNewPrivileges=true
+[Install]
+WantedBy=multi-user.target
