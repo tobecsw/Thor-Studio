@@ -12,7 +12,7 @@ class Broker(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.root=P(self.tmp.name);self.b=b.Broker()
   self.env={'THOR_STUDIO_MODELS':str(self.root),'THOR_OUTPUT_ROOT':str(self.root),'THOR_STAGING_ROOT':str(self.root)}
-  self.plan={'profile':{'startup':[['device','0']]},'body':{'prompt':'synthetic'},'endpoint':'/v1/videos','size':'480x832','frames':56,'format':'mp4','output':str(self.root/'thor-render-x.mp4')}
+  self.plan={'profile':{'startup':[['device','0']]},'body':{'prompt':'synthetic'},'endpoint':'/v1/videos','size':'480x832','output_size':'480x832','frames':56,'format':'mp4','output':str(self.root/'thor-render-x.mp4')}
   self.engine=self.root/'state/studio/engine-channel/qualified-r6-fixture/bin/tela-native';self.engine.parent.mkdir(parents=True);self.engine.touch();(self.engine.parents[2]/'current').symlink_to(self.engine)
   self.base=patch.object(b,'ENGINE_ROOT',self.root/'state/studio/engine-channel');self.base.start();self.mem=patch.object(b,'mem',return_value={'MemAvailable':5600*1024});self.mem.start()
   self.guard=patch.object(b,'snapshot',return_value=safe());self.guard.start()

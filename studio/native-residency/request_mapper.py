@@ -1,6 +1,6 @@
 
 from __future__ import annotations
-import base64,hashlib,json,math,os,re,stat
+import base64,hashlib,json,math,os,re,stat,struct
 from pathlib import Path
 from profile_config import CFG
 ENGINE=CFG.engine_sha
@@ -14,7 +14,7 @@ SCALARS={'sampler','steps','knots','shift','window-frames','window-overlap','win
 GLOBALS={'checkpoint','models','text-encoder','quant','device','vram-budget','cuda-graph','preload-codecs','image-vae','video-vae','video-vae-decode','audio-vae','gpu-limit','qkv-chunk','refiner-residency'}
 TOP={'prompt','prompt-neg','size','frames','seed','cfg','crf','pix-fmt','video-codec','video-preset','preview'}
 REPEAT={'ref','lora','refmod','quant'}
-ALLOWED=GLOBALS|SCALARS|TOP|REPEAT|{'-o','audio','first-frame','last-frame'}
+ALLOWED=GLOBALS|SCALARS|TOP|REPEAT|{'-o','audio','first-frame','last-frame','latent-upscaler'}
 MAX_PROMPT=1024*1024
 class Unsupported(ValueError):pass
 def need(v):
@@ -90,6 +90,73 @@ def suffixed_asset(raw,models,folder):
   if folder=='loras':need(parts[2] in ('fold','branch','ref'))
   else:need(parts[2].isdigit() and 1<=int(parts[2])<=10)
  return ':'.join([name,*parts[1:]])
+LATENT_3DCONV='minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors'
+def float32(v):
+ return struct.unpack('f',struct.pack('f',float(v)))[0]
+def latent_model(raw,models):
+ name=asset(raw,models,'latent_upscale_models',allow_alias=True)
+ p=Path(models,'latent_upscale_models',name)
+ check=p.stat();need(check.st_size>=1024*1024)
+ with p.open('rb') as f:
+  n=struct.unpack('<Q',f.read(8))[0];need(0<n<=2*1024*1024 and 8+n<=check.st_size)
+ # Reuse Studio upstream weights metadata validation, not a parallel scanner.
+ from studio.catalog.headers import inspect_latent_upscaler_header,_read_safetensors_header
+ info=inspect_latent_upscaler_header(p);need(info.get('valid') is True and info.get('is_latent_upscaler') is True)
+ header,_=_read_safetensors_header(p);need(isinstance(header,dict))
+ after=p.stat();need((check.st_dev,check.st_ino,check.st_size,check.st_mtime_ns)==(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns))
+ residual=('spatial_residual.depthwise.weight','spatial_residual.depthwise.bias','spatial_residual.pointwise.weight','spatial_residual.pointwise.bias')
+ tao=any(k in header for k in residual);need(not tao or all(k in header for k in residual))
+ return name,tao
+def latent_mapping(opts,models,size):
+ if 'latent-upscaler' not in opts:return None,size
+ need(not any(k in opts for k in ('remake','facefix','canvas','mask','extend','resume-step','stop-after-step','controlnet','upscaler')))
+ need(int(opts.get('frames',['1'])[0])>1)
+ need('audio' not in opts or opts['audio'][0] in ('generate','none','forced'))
+ raw=opts['latent-upscaler'][0];parts=raw.split(':');same=parts[0].lower() in ('none','off')
+ name,tao=(parts[0].lower(),False) if same else latent_model(parts[0],models)
+ split=None;target=None;sigma=None;denoise=None;steps=None;sampler=None;spark=None
+ w,h=map(int,size.split('x'))
+ for tok in parts[1:]:
+  low=tok.lower()
+  if re.fullmatch(r'[1-9]\d*\+[1-9]\d*',tok):
+   need(split is None and not same and not tao);split=tuple(map(int,tok.split('+')));need(all(1<=x<=1000 for x in split))
+  elif re.fullmatch(r'x(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)',low):
+   need(target is None and not same);scale=float32(tok[1:]);need(math.isfinite(scale) and 1<scale<=4)
+   target=tuple(max(32,round(v*scale/32)*32) for v in (w,h))
+  elif re.fullmatch(r'size=[1-9]\d*x[1-9]\d*',low):
+   need(target is None and not same);target=tuple(map(int,low[5:].split('x')));need(all(0<v<=2147483616 and v%32==0 for v in target))
+  elif re.fullmatch(r'split=(?:0?\.[0-9]+)',low):
+   need(sigma is None);sigma=float32(tok[6:]);need(0<sigma<1)
+  elif re.fullmatch(r'denoise=(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)',low):
+   need(denoise is None);denoise=float32(tok[8:]);need(0<denoise<=1)
+  elif re.fullmatch(r'steps=[1-9]\d*',low):
+   need(steps is None);steps=int(tok[6:]);need(1<=steps<=1000)
+  elif low in ('sampler=euler','sampler=heun'):
+   need(sampler is None);sampler=low
+  elif re.fullmatch(r'spark[-_]warmup=(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)',low):
+   need(spark is None);spark=float32(tok.split('=')[1]);need(0<=spark<=1)
+  else:raise Unsupported()
+ if target is None:target=(w,h) if same else (w*2,h*2) # current signed R6 default scale=2; Studio omits :x2.
+ need(all(0<v<=2147483616 for v in target))
+ need(not same or denoise is not None)
+ need(sigma is None or split is not None)
+ need(not (split and (denoise is not None or steps is not None)))
+ if tao:need(split is None and (steps is None or steps in (1,2)))
+ elif steps is not None:need(denoise is not None)
+ need((sampler is None and spark is None) or split is not None or denoise is not None)
+ if split is not None:
+  need('denoise' not in opts or float32(opts['denoise'][0])>=1-1e-6)
+  if 'knots' in opts:
+   knots=[float32(x) for x in opts['knots'][0].split(',')]
+   need(len(knots)==sum(split)+1 and all(math.isfinite(x) for x in knots) and 0<=knots[-1]<knots[0]<=1 and all(a>b for a,b in zip(knots,knots[1:])))
+   if sigma is not None:need(sigma<knots[split[0]-1])
+  else:
+   need(int(opts.get('steps',['0'])[0])==sum(split) and sigma is None)
+  need('window-frames' not in opts or int(opts['window-frames'][0])<=0)
+ return ':'.join([name,*parts[1:]]),'x'.join(map(str,target))
+def resident_output_size(cmd,models):
+ opts,_=parse(cmd);size=opts['size'][0]
+ return latent_mapping(opts,models,size)[1]
 def parse(cmd):
  need(isinstance(cmd,(list,tuple)) and cmd and cmd[0]=='render')
  opts={};ordered=[]
@@ -113,6 +180,7 @@ def map_render(cmd,models,output_root,body_limit_bytes=8*1024*1024):
   need(out.is_relative_to(outroot) and out!=outroot and not out.exists() and not out.is_symlink())
   size=one('size','');need(re.fullmatch(r'[1-9]\d*x[1-9]\d*',size) and all(int(n)%32==0 for n in size.split('x')))
   frames=int(one('frames','1'));need(frames>=1)
+  latent,output_size=latent_mapping(opts,models,size)
   image=frames==1
   need(out.suffix.lower() in (('.png',) if image else ('.mp4',)))
   need(asset(one('checkpoint',''),models,'diffusion_models',CHECKPOINT)==CHECKPOINT)
@@ -162,6 +230,7 @@ def map_render(cmd,models,output_root,body_limit_bytes=8*1024*1024):
    if k=='ref':refs.append(reference(v,outroot,remaining()))
    elif k=='lora':options.append(k+'='+suffixed_asset(v,models,'loras'))
    elif k=='refmod':options.append(k+'='+suffixed_asset(v,models,'refmods'))
+   elif k=='latent-upscaler':options.append(k+'='+latent)
    elif k in ('first-frame','last-frame'):
     need(not image)
     uri,mime=media_uri(v,outroot,remaining());need(mime.startswith('image/'))
@@ -178,6 +247,6 @@ def map_render(cmd,models,output_root,body_limit_bytes=8*1024*1024):
   if refs:body['refs']=refs
   body['options']=options
   need(len(json.dumps(body,ensure_ascii=False,separators=(',',':')).encode())<=body_limit_bytes)
-  return {'profile':profile,'body':body,'endpoint':'/v1/images/generations' if image else '/v1/videos','size':size,'frames':frames,'format':out.suffix.lower().lstrip('.'),'output':str(out),'required_body_bytes':len(json.dumps(body,ensure_ascii=False,separators=(',',':')).encode())}
- except (Unsupported,ValueError,TypeError,AttributeError,KeyError,OSError,OverflowError,UnicodeError):
+  return {'profile':profile,'body':body,'endpoint':'/v1/images/generations' if image else '/v1/videos','size':size,'output_size':output_size,'frames':frames,'format':out.suffix.lower().lstrip('.'),'output':str(out),'required_body_bytes':len(json.dumps(body,ensure_ascii=False,separators=(',',':')).encode())}
+ except (Unsupported,ValueError,TypeError,AttributeError,KeyError,OSError,OverflowError,UnicodeError,struct.error,ImportError):
   return None

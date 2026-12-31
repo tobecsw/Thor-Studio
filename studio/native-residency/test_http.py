@@ -58,7 +58,7 @@ class HTTP(unittest.TestCase):
  def invoke(self,endpoint='/v1/videos'):
   root=self.r/'base';engine=root/'state/studio/engine-channel/qualified-r6-fixture/bin/tela-native';engine.parent.mkdir(parents=True);engine.touch();(engine.parents[2]/'current').symlink_to(engine)
   broker=b.Broker();broker.enabled=True;broker.ch=object();broker.key='fixture';profile={'startup':[['device','0']]};broker.profile=profile
-  plan={'profile':profile,'body':{'prompt':'synthetic'},'endpoint':endpoint,'frames':56 if endpoint=='/v1/videos' else 1,'output':str(self.out)}
+  plan={'profile':profile,'body':{'prompt':'synthetic'},'endpoint':endpoint,'output_size':'480x832','frames':56 if endpoint=='/v1/videos' else 1,'output':str(self.out)}
   env={'THOR_STUDIO_MODELS':str(self.r),'THOR_OUTPUT_ROOT':str(self.r),'THOR_STAGING_ROOT':str(self.r)}
   with patch.object(b,'ENGINE_ROOT',root/'state/studio/engine-channel'),patch.object(b,'proc_studio',return_value=True),patch.object(b,'env_read',return_value=env),patch.object(b,'mem',return_value={'MemAvailable':5600*1024}),patch.object(b,'snapshot',return_value=sample()),patch.object(mapper,'map_render',return_value=plan),patch.object(b,'exact_child',return_value=True):
    result=broker.invoke(['render'],999,str(engine))

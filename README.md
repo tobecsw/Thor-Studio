@@ -79,3 +79,7 @@ Native Studio 0.5.9 used the latest `tela:` line to summarize child failure, so 
 ## Optional native Serve continuous residency (source-only)
 
 The [native residency external adapter](studio/native-residency/README.md) records the guarded local Tela 0.6.3 acceptance, exact reference mapping, original CLI fallback (including chained upscalers), explicit Pico/Media drain, and source-only installation boundaries. It includes portable source and synthetic CPU/HTTP tests; the private qualified engine, weights, credentials, and machine profile are not distributed. Existing public engine releases remain unchanged.
+
+### Minimal upstream latent-upscale mapping (source-only)
+
+The existing external native Serve adapter now maps eligible upstream latent-upscale options losslessly, including split/refine/upscale-only, and verifies output geometry independently. The original upstream pixel stage remains separate and may unload the main model. No engine code or binary upgrade is included. See the [validation and fallback boundaries](studio/native-residency/README.md#upstream-latent-upscaling-external-mapping-no-engine-source-change). The existing tags/releases are unchanged.

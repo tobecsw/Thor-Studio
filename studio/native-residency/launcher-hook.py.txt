@@ -12,7 +12,9 @@
     if model_job or not tmp.is_file() or not tmp.stat().st_size:raise RuntimeError('Resident output missing')
     streams=probe(ff,tmp).get('streams',[])
     v=next((s for s in streams if s.get('codec_type')=='video'),None)
-    if v is None or f"{v.get('width')}x{v.get('height')}"!=value(cmd,'--size') or frames(ff,tmp)!=expected:raise RuntimeError('Resident media dimensions/frame count mismatch')
+    from thor_studio.request_mapper import resident_output_size
+    wanted=resident_output_size(cmd,Path(os.environ['THOR_STUDIO_MODELS']))
+    if resident.get('output_size') != wanted or v is None or f"{v.get('width')}x{v.get('height')}"!=wanted or frames(ff,tmp)!=expected:raise RuntimeError('Resident media dimensions/frame count mismatch')
     if expected>1 and value(cmd,'--pix-fmt') and v.get('pix_fmt')!=value(cmd,'--pix-fmt'):raise RuntimeError('Resident video pixel format mismatch')
     audio=[s for s in streams if s.get('codec_type')=='audio']
     if value(cmd,'--audio')=='generate' and (len(audio)!=1 or audio[0].get('channels')!=2):raise RuntimeError('Resident audio mismatch')

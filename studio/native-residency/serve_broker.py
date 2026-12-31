@@ -239,7 +239,8 @@ class Broker:
    current=(ENGINE_ROOT/'current').resolve(strict=True)
    use_engine=requested_engine is not None and P(requested_engine).is_absolute() and P(requested_engine).resolve(strict=True)==current and current.name=='tela-native' and current.parents[1].name==ENGINE_RELEASE_DIR
    reason='exact native mapping/profile unavailable; safe original path'
-   if '--upscaler' in argv or '--latent-upscaler' in argv:reason='post-processing requires releasing main weights; original CLI preserved'
+   if '--upscaler' in argv:reason='pixel post-processing requires releasing main weights; original CLI preserved'
+   elif '--latent-upscaler' in argv:reason='latent options outside the resident-qualified native mapping; original CLI preserved'
    if not use_engine:reason='selected engine not the resident-qualified R6; original CLI preserved'
    minimum=max(2500*1024,int(e.get('THOR_HOST_MIN_KIB',str(2500*1024)) or 2500*1024))
    cap=body_cap(mem()['MemAvailable'],minimum)
@@ -310,7 +311,7 @@ class Broker:
     except (ValueError,OSError,TimeoutError):h=None
     time.sleep(.5)
    if h is None or not h['vram_loaded']:raise RuntimeError('native loaded state unavailable')
-   return {'kind':'ok','resident':True,'native_renders':h['renders']}
+   return {'kind':'ok','resident':True,'native_renders':h['renders'],'output_size':plan['output_size']}
   except Exception as exc:
    if sent:
     detail=phase+':'+type(exc).__name__
@@ -318,7 +319,7 @@ class Broker:
     # A complete downloaded artifact belongs to this exact native job. Preserve it for original launcher ffprobe,
     # but close residence and stop own process safely if cleanup/health wasn't proved. Never resubmit.
     if completed and artifact_written:
-     return {'kind':'ok','resident':False,'cleanup_pending':True,'reason':'native artifact copied; '+detail+'; residency unproved'}
+     return {'kind':'ok','resident':False,'cleanup_pending':True,'reason':'native artifact copied; '+detail+'; residency unproved','output_size':plan['output_size']}
     return {'kind':'error','reason':('native render completed; ' if completed else 'native submitted; ')+detail+'; not replayed'}
    with self.mu:self.enabled=False
    try:self.release(emergency=True)
