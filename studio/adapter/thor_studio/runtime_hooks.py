@@ -653,6 +653,29 @@ def install_routes(a):
                 a.app.add_api_route("/static/js/modals/system-modals.js",thor_text_manager_module,methods=["GET"],include_in_schema=False)
                 routes.insert(indexes[0],routes.pop())
 
+    # Exact native Studio hardware strip, THOR only. Leave official disk files and budgets untouched.
+    from thor_studio import hardware_telemetry as hw
+    hw_source=a.STUDIO_DIR/"static/js/core/binding-actions.js"
+    if hw.is_thor() and getattr(a,"STUDIO_VERSION",None)=="0.5.9" and hw_source.is_file():
+        raw_hw=hw_source.read_bytes()
+        if preset_hashlib.sha256(raw_hw).hexdigest()=="b66217e9c1777785770da10b4d1668172e5c5149ae8283ce568b679d670bc32f":
+            hw_text=raw_hw.decode("utf-8")
+            marker="    if (runEl) {"
+            if hw_text.count(marker)!=1:raise RuntimeError("Unexpected native hardware-strip context")
+            hw_text=hw_text.replace(marker,"    // THOR display semantics. Physical shared DRAM and the hugetlb pool are not independent VRAM.\n    if (d.thor_hardware?.kind === 'shared_dram_hugetlb_pool') {\n      const t = d.thor_hardware;\n      const valid = v => typeof v === 'number' && Number.isFinite(v);\n      const fmt = v => valid(v) ? v.toFixed(1) : '--';\n      const mark = (el, name, value, hint) => {\n        if (!el) return;\n        const label = el.parentElement?.querySelector('.hw-k');\n        if (label && name) label.textContent = name;\n        el.textContent = value;\n        el.title = hint;\n      };\n      const metricBar = (id, used, total) => {\n        const bar = document.getElementById(id);\n        if (!valid(used) || !valid(total) || total <= 0) {\n          if (bar) {bar.style.width = '0%';bar.dataset.lvl = 'unknown';}\n          return null;\n        }\n        return setBar(id, 100 * used / total);\n      };\n      const gpuLoad = valid(t.gpu_pct) ? Math.round(t.gpu_pct) + '%' : '--';\n      mark(gpuEl, 'GPU', gpuLoad + (valid(t.gpu_temp) ? ' · ' + fmt(t.gpu_temp) + '°C' : ''), 'THOR GR3D activation / GPU thermal zone; unknown values are not zero');\n      mark(cpuEl, 'CPU', valid(t.cpu_pct) ? Math.round(t.cpu_pct) + '%' : '--', 'CPU /proc/stat interval; CPU ' + fmt(t.cpu_temp) + '°C · TJ ' + fmt(t.tj_temp) + '°C');\n      mark(vramEl, 'GPU Pool', valid(t.pool_total_gb) && valid(t.pool_used_gb) ? fmt(t.pool_used_gb) + '/' + fmt(t.pool_total_gb) + ' GiB' : '--', 'Allocated huge pages / configured shared-DRAM pool; reserved ' + fmt(t.pool_reserved_gb) + ' GiB; not discrete VRAM or GPU utilization');\n      mark(ramEl, 'Host RAM', valid(t.ram_total_gb) && valid(t.ram_used_gb) ? fmt(t.ram_used_gb) + '/' + fmt(t.ram_total_gb) + ' GiB' : '--', 'Ordinary RAM excluding hugepage pool; available ' + fmt(t.ram_available_gb) + ' GiB; total shared DRAM ' + fmt(t.shared_total_gb) + ' GiB');\n      const poolPct = metricBar('hwVramBar', t.pool_used_gb, t.pool_total_gb);\n      metricBar('hwRamBar', t.ram_used_gb, t.ram_total_gb);\n      metricBar('hwGpuBar', t.gpu_pct, 100);\n      metricBar('hwCpuBar', t.cpu_pct, 100);\n      if (miniEl) miniEl.textContent = gpuLoad;\n      if (dotEl) dotEl.classList?.toggle('warn', (poolPct != null && poolPct >= 85) || (valid(t.gpu_pct) && t.gpu_pct >= 90));\n    }\n"+marker)
+            routes=a.app.router.routes
+            indexes=[i for i,r in enumerate(routes) if isinstance(r,Mount) and r.path=="/static"]
+            if len(indexes)==1:
+                from studio.services.media_gallery import get_hw_telemetry
+                hw_cache=hw.Cache()
+                def thor_hw():
+                    return hw.adapt(get_hw_telemetry(),hw_cache.get())
+                def thor_hw_module():
+                    return Response(hw_text,media_type="application/javascript",headers={"Cache-Control":"no-cache"})
+                replace("/api/hw","GET",thor_hw)
+                a.app.add_api_route("/static/js/core/binding-actions.js",thor_hw_module,methods=["GET"],include_in_schema=False)
+                routes.insert(next(i for i,r in enumerate(routes) if isinstance(r,Mount) and r.path=="/static"),routes.pop())
+
     # Thor engine channel v1
     from thor_studio import engine_channel
     engine_channel.install(a,m)
