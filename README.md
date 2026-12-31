@@ -16,6 +16,7 @@
 
 | 日期 / Date | 版本 / Version or source | 主要进展 / Highlights |
 |---|---|---|
+| 2026-12-31 | [连续出片控制层优化 / Continuous queue](studio/native-residency/README.md#continuous-video-queue-completion--连续出片终态优化-2026-12-31) | 视频终态轮询 1 s→250 ms，保留原生批量与兼容配置热复用；CPU验证/实机切换通过 / Faster completion detection with validated lifecycle |
 | 2026-12-31 | [cuDNN 9.29 runtime qualification](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#optional-cudnn-929-runtime--可选-cudnn-929-运行库) | 可逆运行库实机验收 / Reversible runtime qualification · 53.600 s warm |
 | 2026-12-31 | [Tela 0.6.3 R6 signed release](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) | 正式签名发行、预编译 SM110a、配套更新与回退 / Signed prebuilt engine and paired update/rollback |
 | 2026-12-31 | [官方AWQ验收 / Official AWQ](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-nvfp4-awq--%E5%AE%98%E6%96%B9-awq-%E5%AE%9E%E6%9C%BA%E9%AA%8C%E6%94%B6) | 独立原生配套资格 / Isolated native profile qualification · 55.270 s warm |

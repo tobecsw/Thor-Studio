@@ -300,7 +300,7 @@ class Broker:
      if code!=200:raise RuntimeError('native status')
      if d.get('status')=='completed':completed=True;break
      if d.get('status') not in ('queued','in_progress') or time.monotonic()-start>7200:raise RuntimeError('native terminal failure or timeout')
-     time.sleep(1)
+     time.sleep(.25)
     path+='/content'
    elif endpoint=='/v1/images/generations':
     phase='parse_still'

@@ -56,3 +56,11 @@ The qualified native service can pass the audited `TELA_THOR_ELASTIC_TEXT_CACHE_
 ### Official AWQ qualification (2026-12-31)
 
 A separately qualified native 0.6.3 SM110a profile using the official Comfy-Org NVFP4 AWQ file completed two 768×448/124-frame/8-step stereo videos, same native process, independent new prompts. Warm end-to-end 55.270 s, text 0.81 s, 50/50 text layers reused and 50/50 DiT resident. Use the audited root-owned qualification configuration to select the exact verified encoder identity. The isolated mixed-storage test used a scoped read-only source and writable temporary packed-cache lease; normal production storage guards and existing saved model settings are unchanged. [Benchmark](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md) · [Official assets](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md#%E6%8E%A8%E8%8D%90%E6%9D%83%E9%87%8D--recommended-model-assets).
+
+## Continuous video queue completion / 连续出片终态优化 (2026-12-31)
+
+The external resident broker checks video completion every 250 ms (previously 1 s). The native engine, sampling configuration, FIFO order, artifact validation, cancellation and one-submit contract stay the same. The existing resident startup profile is reused between compatible image and video requests; queue batches keep the selected generation settings and independent seeds.
+
+隔离CPU验收：原版与候选各10条正常/异常状态路径通过，单次提交、身份与超时检查保持。合成终态在0.61秒出现的三次计时中，检测中位耗时从1.0004秒降至0.75089秒。实机空闲时已完成外置适配器切换、Studio/Media健康与重新arm，45GiB池完整可用。此记录是控制层延迟与部署验收，视频生成性能仍见 [统一性能基线](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md)。
+
+For continuous work, enqueue compatible tasks consecutively in the existing Studio queue. Prompt, seed, shape, references and image/video endpoint are request-level fields; changes to the startup model/codec/quantization profile use the original checked lifecycle. First frame or reference assets may be prepared while the previous task is rendering; output and reference paths remain individually validated.
