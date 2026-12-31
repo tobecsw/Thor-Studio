@@ -31,16 +31,17 @@ for p in adapter_root.rglob('*'):
 assert actual==expected,'External Studio adapter changed'
 for q in (a.runtime,a.models):assert q.is_dir(),q
 for q in (a.engine,a.ffprobe,a.gpu_lock,a.pipeline_lock):assert q.is_file(),q
-# Exact accepted R3/R4 binary/paired guard compatibility for a new installation.
+# Exact accepted R3-R6 binary/paired guard compatibility for a new installation.
 qualified={
- "4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d":(47859552,('582d191bb9728d51bdfa8f6d73899decb2faa5eedbcaac96a32cc08c8ec4251b','ac0af59df768b750c3842650d823ebcba0d693ac7d3c922e40d3b57d8339e65f','4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a','1632cd6232031242ea5fc07ef87cee433f19319fb9e2cd858b05011fd4a3c5aa')),
- "de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f":(47792608,('4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a','1632cd6232031242ea5fc07ef87cee433f19319fb9e2cd858b05011fd4a3c5aa')),
+ "4d865e84eadb85fea7517b60aafc8d021d568cdec149d0f6af80ba7e0d8c7818":(47986712,('f70acc62c69b133023f530cf42b7638076a2484ecd1c6931dbf047afb2282de4',)),
+ "4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d":(47859552,('582d191bb9728d51bdfa8f6d73899decb2faa5eedbcaac96a32cc08c8ec4251b','ac0af59df768b750c3842650d823ebcba0d693ac7d3c922e40d3b57d8339e65f','4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a','1632cd6232031242ea5fc07ef87cee433f19319fb9e2cd858b05011fd4a3c5aa','f70acc62c69b133023f530cf42b7638076a2484ecd1c6931dbf047afb2282de4')),
+ "de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f":(47792608,('4adbdf9d2cce8aac85830929dac854e25710835a1525cc4f5ee2adc6f73505ec','091432dacec538c71a8a0adf325d75b56ecbfbd39a14aba24bae9c4ae1b9967a','1632cd6232031242ea5fc07ef87cee433f19319fb9e2cd858b05011fd4a3c5aa','f70acc62c69b133023f530cf42b7638076a2484ecd1c6931dbf047afb2282de4')),
 }
 engine_hash=hashlib.file_digest(a.engine.open('rb'),'sha256').hexdigest()
 matched=qualified.get(engine_hash)
 r3=matched is not None
 if matched:
- assert a.engine.stat().st_size==matched[0] and hashlib.sha256(a.tela_launcher.read_bytes()).hexdigest() in matched[1],"Update paired Thor-Tela launcher before selecting signed R3/R4"
+ assert a.engine.stat().st_size==matched[0] and hashlib.sha256(a.tela_launcher.read_bytes()).hexdigest() in matched[1],"Update paired Thor-Tela launcher before selecting signed R3-R6"
 assert a.gpu_lock!=a.pipeline_lock and a.state!=a.output
 for q in (a.state,a.output,a.staging):q.mkdir(parents=True,exist_ok=True)
 assert a.staging.is_relative_to(a.output) and a.staging!=a.output, 'Use output/.thor-staging within the same writable mount'
