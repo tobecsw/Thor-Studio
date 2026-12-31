@@ -19,6 +19,7 @@
 | 日期 / Date | 版本 / Version or source | 主要进展 / Highlights |
 |---|---|---|
 | 2026-12-31 | [Official AWQ + cuDNN 9.29](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-awq-cudnn-929) | 双常驻直连验收 / Dual-resident model qualification · **53.589 s warm**；应用运行保护85℃（启动75℃不变） / 85°C application runtime guard |
+| 2026-12-31 | [合法配置连拍切换 / Managed profile transitions](studio/native-residency/README.md#managed-startup-profile-transitions--合法配置连拍切换-2026-12-31) | 精确startup变化经原安全释放后直接启动native，后续同配置常驻；CPU与实机部署验收 / Reusable qualified native transition |
 | 2026-12-31 | [连续出片控制层优化 / Continuous queue](studio/native-residency/README.md#continuous-video-queue-completion--连续出片终态优化-2026-12-31) | 视频终态轮询 1 s→250 ms，保留原生批量与兼容配置热复用；CPU验证/实机切换通过 / Faster completion detection with validated lifecycle |
 | 2026-12-31 | [cuDNN 9.29 runtime qualification](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#optional-cudnn-929-runtime--可选-cudnn-929-运行库) | 可逆运行库实机验收 / Reversible runtime qualification · 53.600 s warm |
 | 2026-12-31 | [Tela 0.6.3 R6 signed release](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) | 正式签名发行、预编译 SM110a、配套更新与回退 / Signed prebuilt engine and paired update/rollback |

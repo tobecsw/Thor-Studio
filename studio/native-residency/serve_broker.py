@@ -204,14 +204,17 @@ class Broker:
    self.fault='release_unproved';return {'ok':False,'reason':'native release unproved; new jobs closed'}
   finally:
    with self.mu:self.draining=False
- def start(self,plan,e):
+ def start(self,plan,e,expected_engine=None):
   # Caller serial; Studio owns exactly this live local launch lease.
-  engine=engine_verify(e)
+  engine=engine_verify(e) if expected_engine is None else None
   if not port_refused(PORT) or not port_refused(8080):raise RuntimeError('port occupied')
   st=SPILL.stat()
   if SPILL.is_symlink() or st.st_uid!=os.geteuid() or stat.S_IMODE(st.st_mode)!=0o700 or st.st_dev!=P(DATA_VOLUME).stat().st_dev or list(SPILL.iterdir()):raise RuntimeError('spill unqualified')
   for p in LOCKS:
    f=self.held.enter_context(p.open('r'));fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+  if expected_engine is not None:
+   engine=engine_verify(e)
+   if engine!=expected_engine or not port_refused(PORT) or not port_refused(8080):raise RuntimeError('profile switch engine or port changed')
   s=snapshot(True)
   if not guarded_sample(s,True) or not s['studio_known']:raise RuntimeError('admission guard')
   m=mem();minimum=max(2500*1024,int(e.get('THOR_HOST_MIN_KIB',str(2500*1024)) or 2500*1024));self.minimum=minimum
@@ -267,23 +270,43 @@ class Broker:
    if plan is not None:
     out=P(plan['output']);stage=P(e['THOR_STAGING_ROOT']).resolve(strict=True)
     if out.parent.resolve()!=stage or out.exists() or out.is_symlink() or not out.name.startswith('thor-render-'):raise RuntimeError('invalid staging target')
-   if plan is None or self.ch and self.profile!=plan['profile']:
+   if plan is None:
     self.release()
     return {'kind':'fallback','reason':reason}
-   if not self.ch:self.start(plan,e)
+   transition=bool(self.ch and self.profile!=plan['profile'])
+   peer_before=None
+   if transition:
+    peer_before=pid_start(peer)
+    if peer_before is None:return {'kind':'error','reason':'launcher identity unavailable; not submitted'}
+    try:self.release()
+    except Exception as exc:
+     # Old native release may still be in flight. Do not force-stop or replay it.
+     with self.mu:self.enabled=False;self.uncertain=True;self.last_failure='profile_release:'+type(exc).__name__
+     return {'kind':'error','reason':'native profile release unproved; task not submitted'}
+    with self.mu:
+     if self.ch is not None or self.profile is not None or self.identity is not None:
+      self.enabled=False;self.uncertain=True;self.last_failure='profile_release:state_not_cleared'
+      return {'kind':'error','reason':'native profile release state unproved; task not submitted'}
+     if not self.enabled or self.uncertain or self.fault:return {'kind':'error','reason':'profile transition unavailable; not submitted'}
+    if not proc_studio(peer) or pid_start(peer)!=peer_before:return {'kind':'error','reason':'launcher identity changed; not submitted'}
+    if (ENGINE_ROOT/'current').resolve(strict=True)!=current or P(requested_engine).resolve(strict=True)!=current:raise RuntimeError('profile switch engine changed')
+    if len(json.dumps(plan['body'],separators=(',',':')).encode())>body_cap(mem()['MemAvailable'],minimum):return {'kind':'error','reason':'profile transition body admission blocked; not submitted'}
+    self.start(plan,e,expected_engine=current)
+   elif not self.ch:self.start(plan,e)
    if e.get('THOR_LIFECYCLE_MODULE'):
     import sys
     sys.path.insert(0,e['THOR_LIFECYCLE_MODULE'])
     from product_lifecycle import Lifecycle
     Lifecycle().preflight(frames=plan['frames'],kind='video' if plan['frames']>1 else 'image')
    s=snapshot(True)
-   if not guarded_sample(s) or s['ram_mib']<3500 or not s['studio_known'] or not exact_child(self.ch,self.identity) or not proc_studio(peer):raise RuntimeError('guard or launcher identity')
+   if not guarded_sample(s) or s['ram_mib']<3500 or not s['studio_known'] or not exact_child(self.ch,self.identity) or not proc_studio(peer) or transition and pid_start(peer)!=peer_before:raise RuntimeError('guard or launcher identity')
    endpoint=plan['endpoint'];body=plan['body']
    if endpoint not in ('/v1/videos','/v1/images/generations'):raise RuntimeError('native route bound')
    if len(json.dumps(body,separators=(',',':')).encode())>body_cap(mem()['MemAvailable'],minimum):
+    if transition:raise RuntimeError('profile transition body admission blocked')
     self.release();return {'kind':'fallback','reason':'reference/body memory admission limit; original CLI preserved'}
    with self.mu:
-    if not self.enabled:return {'kind':'error','reason':'new admissions closed'}
+    if not self.enabled or transition and (self.uncertain or self.fault):return {'kind':'error','reason':'new admissions closed'}
     self.active=True;self.peer=(peer,pid_start(peer))
    # Execute only once even if timeout/disconnect. Image API synchronous and local lease remains active.
    sent=True;phase='submit'
